@@ -617,7 +617,9 @@ function showView(v) {
   document.querySelectorAll("nav.tabs-bottom [data-view]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.view === v)));
   $("btn-gear").setAttribute("aria-pressed", String(v === "config"));
   $("btn-metas").setAttribute("aria-pressed", String(v === "metas"));
-  $("fab").classList.toggle("hide", v !== "turnos");
+  // botón redondo: registra un turno en Turnos y un tanqueo en Gasolina
+  { const f = $("fab"), g = v === "gas", t = g ? "Registrar tanqueo" : "Registrar turno";
+    f.classList.toggle("hide", v !== "turnos" && !g); f.toggleAttribute("data-tanq", g); f.toggleAttribute("data-reg", !g); f.title = t; f.setAttribute("aria-label", t); }
 
   window.scrollTo(0, 0); render();
 }
@@ -1600,7 +1602,7 @@ function renderGas() {
       `<div class="repo" style="background:var(--elev)">Cada raya ≈ <b>${dec2(ti.gpr)} gal</b>${pr ? ` ≈ <b>${money(Math.round(ti.gpr * pr.precio / 100) * 100)}</b>` : ""}${cs.kmg ? ` ≈ <b>${fmtN(ti.gpr * cs.kmg)} km</b>` : ""} · tanque de ${dec1(ti.cap)} gal en ${ti.tot} rayas.` +
       (nv ? `<br>Ahora tienes ≈ <b>${rayTxt(Math.round(nv.rayas * 10) / 10)} de ${ti.tot} rayas</b>: ${dec2(nv.gal)} gal${pr ? ` (≈ ${money(Math.round(nv.gal * pr.precio / 100) * 100)})` : ""}${cs.kmg ? `, te alcanza para ≈ ${fmtN(nv.gal * cs.kmg)} km` : ""}.` : "") + `</div>`); }
   { const rp = porReponer(), d = desgRep(rp, false);
-    setHTML($("rep-card"), `<div class="h2row"><h2>Por reponer</h2><button class="ico btn small" type="button" data-tanq aria-label="Registrar tanqueo" title="Registrar tanqueo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>`
+    setHTML($("rep-card"), `<h2>Por reponer</h2>`
       + (d ? `${rp.last ? `<p class="hint">Desde el tanqueo del ${esc(fD(rp.last.fecha))}</p>` : ""}${d}` : `<p class="hint">Nada por reponer.</p>`)); }
   const ints = cs.ints.slice(-6).reverse();
   let trend = "";
