@@ -9,11 +9,11 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#F2F2F7">
-<link rel="manifest" href="manifest.webmanifest?v=17">
-<link rel="icon" href="icon-192.png?v=17">
-<link rel="apple-touch-icon" href="icon-180.png?v=17">
-<script src="tema.js?v=17"></script>
-<link rel="stylesheet" href="styles.css?v=17">
+<link rel="manifest" href="manifest.webmanifest?v=18">
+<link rel="icon" href="icon-192.png?v=18">
+<link rel="apple-touch-icon" href="icon-180.png?v=18">
+<script src="tema.js?v=18"></script>
+<link rel="stylesheet" href="styles.css?v=18">
 </head>
 <body class="espera sin-ia">
 <main id="login" class="card"><h1>Conducción</h1>
@@ -214,7 +214,8 @@
 </div>
 
 <button class="hide" id="fab" type="button" data-reg aria-label="Registrar turno" title="Registrar turno"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-<nav class="tabs-bottom" aria-label="Secciones">
+<nav class="tabs-bottom" id="tabs" aria-label="Secciones">
+  <span class="lente" aria-hidden="true"></span>
   <button type="button" data-view="hoy" aria-selected="true" aria-label="Hoy"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span></button>
   <button type="button" data-view="turnos" aria-selected="false" aria-label="Turnos"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></span></button>
   <button type="button" data-view="gas" aria-selected="false" aria-label="Gasolina"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 14 5v15M3 20h12M4 10h10"/><path d="M14 8h2.5a1.5 1.5 0 0 1 1.5 1.5V16a1.5 1.5 0 0 0 3 0V8.5L18.5 6"/></svg></span></button>
@@ -411,8 +412,8 @@
 <script src="lib/firebase-app-compat.js"></script>
 <script src="lib/firebase-auth-compat.js"></script>
 <script src="lib/firebase-firestore-compat.js"></script>
-<script src="config.js?v=17"></script>
-<script src="nube.js?v=17"></script>
-<script src="app.js?v=17"></script>
+<script src="config.js?v=18"></script>
+<script src="nube.js?v=18"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>
