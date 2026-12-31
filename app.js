@@ -96,7 +96,7 @@ function periodoDe(fecha, per) { let p = null; perSort(per || C.periodos || []).
 // línea de tiempo: cambios rápidos + inicio y fin de cada período (al terminar uno sigue la época contraria)
 function eventosEp(per) { const ev = histEp().map(e => ({d:e.desde, m:e.modo, k:"rapido"}));
   perSort(per || C.periodos || []).forEach(x => { ev.push({d:x.desde, m:x.modo, k:"inicio", x}); ev.push({d:addD(x.hasta, 1), m:otraEp(x.modo), k:"fin", x}); });
-  return ev.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0); }
+  return ev.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : (a.k === "rapido") - (b.k === "rapido")); } // el mismo día manda el cambio hecho a mano
 function epocaDe(fecha, per) {
   const p = periodoDe(fecha, per); if (p) return p.modo;
   let m = null; eventosEp(per).forEach(e => { if (e.d <= fecha) m = e.m; }); if (m) return m;
@@ -555,6 +555,7 @@ function renderLim() {
 
 // ---------- CONFIGURACIÓN ----------
 function renderConfig() {
+  renderPer();
   const el = $("view-config");
   if (!cfgModo) cfgModo = C.modo;
   const D = mode === "db" ? "Se guardan en tu cuenta de Firebase, la misma de Finanzas. Los ves en cualquier dispositivo donde inicies sesión." : "Conectando con tu cuenta…";
@@ -819,9 +820,9 @@ function openSheet(id) { lastFocus = document.activeElement; $(id).classList.rem
   if (SH_FORMS.includes(id)) restoreDraft(id);
   const f = $(id).querySelector("input,button:not(.x-btn)"); if (f && window.innerWidth > 700) f.focus(); }
 function closeSheet(id) { $(id).classList.add("hide"); sheetInit[id] = null; if (![...document.querySelectorAll(".sheet")].some(s => !s.classList.contains("hide"))) document.body.style.overflow = ""; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
-function doneSheet(id) { clearDraft(id); closeSheet(id); if (id === "sh-epoca") PER = null; }
+function doneSheet(id) { clearDraft(id); closeSheet(id); }
 function tryClose(id, backdrop) {
-  if (isDirty(id) || (id === "sh-epoca" && perDirty())) {
+  if (isDirty(id)) {
     if (backdrop) { toast("Tienes cambios sin guardar. Toca Guardar o Cancelar."); return; }
     askDiscard(() => doneSheet(id)); return;
   }
@@ -1767,12 +1768,13 @@ $("ep-btn").addEventListener("click", () => {
 $("btn-metas").addEventListener("click", () => showView(view === "metas" ? prevView : "metas"));
 $("metas-back").addEventListener("click", () => showView(prevView));
 // ---------- cambio de época ----------
-let EP = null;
-const movibles = (sel, desde) => S.turnos.filter(t => t.fecha >= desde && epTurno(t) !== sel);
 let PER = null;
-const perDirty = () => PER && JSON.stringify(PER) !== JSON.stringify(C.periodos || []);
-function openEpoca() { PER = JSON.parse(JSON.stringify(C.periodos || [])); $("per-list").innerHTML = ""; $("per-err").textContent = ""; EP = {sel:otraEp(C.modo)}; $("ep-desde").value = today(); $("ep-desde").max = today(); $("ep-mover").checked = true; $("ep-err").textContent = ""; renderEpoca(); openSheet("sh-epoca"); }
+// fechas de las épocas (en Configuración): PER es la copia que se edita, PER0 lo que había al empezar
+let PER0 = "";
+const perDirty = () => PER && JSON.stringify(PER) !== PER0;
+function openEpoca() { renderEpoca(); openSheet("sh-epoca"); }
 function renderPer() {
+  if (!perDirty()) { PER0 = JSON.stringify(C.periodos || []); PER = JSON.parse(PER0); }
   const t0 = today(), act = periodoDe(t0, PER);
   morph($("per-list"), PER.length ? PER.map(x => `<div class="per-row ${act === x ? "on" : ""}" data-per="${esc(x.id)}">
       <div class="seg"><button type="button" data-pm="semestre" aria-pressed="${x.modo === "semestre"}">Semestre</button><button type="button" data-pm="vacaciones" aria-pressed="${x.modo === "vacaciones"}">Vacaciones</button></div>
@@ -1782,23 +1784,9 @@ function renderPer() {
   $("per-save-w").classList.toggle("hide", !perDirty());
 }
 function renderEpoca() {
-  if (!EP) return;
-  renderPer();
   const mo = motivoActual();
   $("ep-estado").innerHTML = `Hoy estás en <b>${MODOL[C.modo].toLowerCase()}</b>${mo.txt ? " " + esc(mo.txt) : ""}.`;
-
-  document.querySelectorAll("#ep-opts [data-ep]").forEach(b => { b.setAttribute("aria-pressed", String(b.dataset.ep === EP.sel)); b.querySelector(".act").textContent = b.dataset.ep === C.modo ? "Época actual" : ""; });
-  const desde = $("ep-desde").value || today(), n = EP.sel !== C.modo ? movibles(EP.sel, desde).length : 0;
-  $("ep-mover-w").classList.toggle("hide", !n);
-  $("ep-mover-t").textContent = n ? `Pasar a ${MODOL[EP.sel].toLowerCase()} ${n === 1 ? "el turno registrado" : `los ${n} turnos registrados`} desde esa fecha` : "";
-  $("ep-save").textContent = EP.sel === C.modo ? "Listo" : `Empezar ${MODOL[EP.sel].toLowerCase()}`;
-  $("ep-save").classList.toggle("hide", EP.sel === C.modo);
-  $("ep-ver").textContent = `Solo ver ${MODOL[otraEp(C.modo)].toLowerCase()}`;
-  const trim = EP.sel !== C.modo ? (C.periodos || []).filter(x => perOk(x) && x.modo !== EP.sel && x.desde <= desde && desde <= x.hasta) : [];
-  $("ep-trim").textContent = trim.map(x => x.desde < desde ? `Tu ${MODOL[x.modo].toLowerCase()} (${fDL(x.desde)}–${fDL(x.hasta)}) terminará el ${fDL(addD(desde, -1))}.` : `Se quita tu ${MODOL[x.modo].toLowerCase()} del ${fDL(x.desde)} al ${fDL(x.hasta)}.`).join(" ");
-  const hh = realEp(histEp()).reverse();
-  $("ep-hist").innerHTML = hh.length ? hh.map(e => `<div class="mini"><span>${modoPill(e.modo)}</span><span>desde el ${esc(fDL(e.desde))}</span></div>`).join("") : `<div class="empty">Aún no has cambiado de época.</div>`;
-  $("ep-undo").classList.toggle("hide", !hh.length);
+  document.querySelectorAll("#ep-opts [data-ep]").forEach(b => { const on = b.dataset.ep === C.modo; b.setAttribute("aria-pressed", String(on)); b.querySelector(".act").textContent = on ? "Época actual" : ""; });
 }
 function perValid(arr) {
   for (const x of arr) { if (!x.desde || !x.hasta) return "Completa las dos fechas de cada período."; if (x.desde > x.hasta) return "En un período, la fecha de inicio va antes que la de fin."; }
@@ -1821,11 +1809,13 @@ $("per-save").addEventListener("click", () => {
   const moved = S.turnos.filter(t => { const p = periodoDe(t.fecha, PER); return p && epTurno(t) !== p.modo; });
   C.periodos = JSON.parse(JSON.stringify(PER)); C.modo = epocaDe(today()); ventanaSel = null; cfgModo = C.modo;
   moved.forEach(t => store && store.save("turnos", Object.assign({}, t, {modo:periodoDe(t.fecha).modo})));
-  saveConfig(); doneSheet("sh-epoca"); showView(AUX.includes(view) ? prevView : view);
+  PER = null; saveConfig(); showView(view);
   undoToast(`Fechas guardadas. Estás en ${MODOL[C.modo].toLowerCase()}` + (moved.length ? ` · ${moved.length} ${pl(moved.length,"turno cambió","turnos cambiaron")} de época.` : "."),
-    () => { C.periodos = prev.per; C.modo = prev.modo; C.modo = hayCalendario() ? epocaDe(today()) : prev.modo; moved.forEach(t => store && store.save("turnos", t)); saveConfig(); showView(view); toast("Cambio de fechas deshecho."); });
+    () => { C.periodos = prev.per; C.modo = prev.modo; C.modo = hayCalendario() ? epocaDe(today()) : prev.modo; moved.forEach(t => store && store.save("turnos", t)); PER = null; saveConfig(); showView(view); toast("Cambio de fechas deshecho."); });
 });
-function applyEpoca(sel, desde, mover) {
+// cambio a mano: vale desde hoy y no toca los turnos ya registrados
+function applyEpoca(sel) {
+  const desde = today();
   const prev = {modo:C.modo, epocas:JSON.parse(JSON.stringify(C.epocas || [])), per:JSON.parse(JSON.stringify(C.periodos || []))};
   // si el cambio cae dentro de un período de la otra época, ese período termina el día anterior
   C.periodos = (C.periodos || []).map(x => Object.assign({}, x)).filter(x => {
@@ -1833,37 +1823,15 @@ function applyEpoca(sel, desde, mover) {
     if (x.desde < desde) { x.hasta = addD(desde, -1); return true; } return false; });
   let h = histEp(); if (!h.length) h = [{modo:C.modo, desde:"2000-01-01"}];
   h = h.filter(e => e.desde < desde); h.push({modo:sel, desde});
-  const moved = mover ? movibles(sel, desde) : [];
   C.epocas = h; C.modo = epocaDe(today()); ventanaSel = null; cfgModo = C.modo;
-  moved.forEach(t => store && store.save("turnos", Object.assign({}, t, {modo:sel})));
   saveConfig();
-  return () => { C.modo = prev.modo; C.epocas = prev.epocas; C.periodos = prev.per; ventanaSel = null; cfgModo = C.modo; moved.forEach(t => store && store.save("turnos", t)); saveConfig(); };
+  return () => { C.modo = prev.modo; C.epocas = prev.epocas; C.periodos = prev.per; ventanaSel = null; cfgModo = C.modo; saveConfig(); };
 }
-$("ep-opts").addEventListener("click", e => { const b = e.target.closest("[data-ep]"); if (!b) return; EP.sel = b.dataset.ep; renderEpoca(); });
-$("ep-desde").addEventListener("change", renderEpoca);
-$("ep-ver").addEventListener("click", () => { ventanaSel = otraEp(C.modo); doneSheet("sh-epoca"); showView(AUX.includes(view) ? prevView : view); });
-$("ep-save").addEventListener("click", () => {
-  if (!EP || EP.sel === C.modo) { doneSheet("sh-epoca"); return; }
-  const desde = $("ep-desde").value;
-  if (!desde || desde > today()) { $("ep-err").textContent = "Elige hoy o un día anterior."; return; }
-  const undo = applyEpoca(EP.sel, desde, !$("ep-mover-w").classList.contains("hide") && $("ep-mover").checked);
-  doneSheet("sh-epoca"); showView(AUX.includes(view) ? prevView : view);
-  undoToast(`Ahora estás en ${MODOL[C.modo].toLowerCase()}.`, () => { undo(); showView(view); toast("Cambio de época deshecho."); });
-});
-// retroceder: quitar el último cambio de época
-$("ep-undo").addEventListener("click", () => {
-  const all = histEp(), real = realEp(all), last = real[real.length - 1]; if (!last) return;
-  const rest = all.filter(e => e !== last);
-  const prevModo = (rest.filter(e => e.desde <= last.desde).pop() || {modo:otraEp(last.modo)}).modo;
-  const back = S.turnos.filter(t => t.fecha >= last.desde && epTurno(t) === last.modo && last.modo !== prevModo);
-  askConfirm({title:"¿Deshacer el último cambio de época?", yesLabel:"Deshacer cambio", noLabel:"Cancelar",
-    text:`Se quita el paso a ${MODOL[last.modo].toLowerCase()} del ${fDL(last.desde)} y vuelves a ${MODOL[prevModo].toLowerCase()}.` + (back.length ? ` ${back.length === 1 ? "El turno registrado desde ese día vuelve" : `Los ${back.length} turnos registrados desde ese día vuelven`} a ${MODOL[prevModo].toLowerCase()}.` : ""),
-    yes:() => {
-      C.epocas = realEp(rest).length ? rest : []; C.modo = realEp(rest).length ? epocaDe(today()) : prevModo;
-      back.forEach(t => store && store.save("turnos", Object.assign({}, t, {modo:prevModo})));
-      ventanaSel = null; cfgModo = C.modo; saveConfig(); doneSheet("sh-epoca"); showView(AUX.includes(view) ? prevView : view);
-      toast(`Volviste a ${MODOL[C.modo].toLowerCase()}.`);
-    }});
+$("ep-opts").addEventListener("click", e => { const b = e.target.closest("[data-ep]"); if (!b) return;
+  doneSheet("sh-epoca"); if (b.dataset.ep === C.modo) return;
+  const antes = JSON.stringify(C.periodos || []), undo = applyEpoca(b.dataset.ep), fechas = antes !== JSON.stringify(C.periodos || []);
+  showView(AUX.includes(view) ? prevView : view);
+  undoToast(`Ahora estás en ${MODOL[C.modo].toLowerCase()}.${fechas ? " Tus fechas se ajustaron." : ""}`, () => { undo(); showView(view); toast("Cambio de época deshecho."); });
 });
 $("btn-gear").addEventListener("click", () => showView(view === "config" ? prevView : "config"));
 $("cfg-back").addEventListener("click", () => showView(prevView));

@@ -10,10 +10,10 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#F2F2F7">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png?v=7">
-<link rel="apple-touch-icon" href="icon-180.png?v=7">
-<script src="tema.js?v=7"></script>
-<link rel="stylesheet" href="styles.css?v=7">
+<link rel="icon" href="icon-192.png?v=8">
+<link rel="apple-touch-icon" href="icon-180.png?v=8">
+<script src="tema.js?v=8"></script>
+<link rel="stylesheet" href="styles.css?v=8">
 </head>
 <body class="espera sin-ia">
 <main id="login" class="card"><h1>Conducción</h1>
@@ -208,6 +208,13 @@
         <p class="hint">Pesos por kilómetro. Se resta solo en los turnos donde anotes kilómetros. Si lo dejas vacío, no se resta nada.</p>
         <div class="fld"><label for="cfg-des">Desgaste por km</label><input class="inp money" id="cfg-des" inputmode="numeric" placeholder="Sin desgaste"></div>
       </div>
+      <details class="card pay" id="per-card"><summary>Fechas de tus épocas</summary>
+        <p class="hint">Con fechas, la época cambia sola.</p>
+        <div id="per-list"></div>
+        <div class="actions"><button class="btn ghost small" type="button" data-per-add="semestre">+ Semestre</button><button class="btn ghost small" type="button" data-per-add="vacaciones">+ Vacaciones</button></div>
+        <p class="err" id="per-err" role="alert"></p>
+        <div class="actions" id="per-save-w"><button class="btn" type="button" id="per-save">Guardar fechas</button></div>
+      </details>
       <div class="card">
         <h2>Tus datos</h2>
         <p class="hint" id="cfg-datos"></p>
@@ -305,25 +312,7 @@
       <button type="button" class="ep-opt" data-ep="vacaciones" aria-pressed="false"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>Vacaciones</b><span>Conduzco más horas</span><span class="act"></span></button>
       <button type="button" class="ep-opt" data-ep="semestre" aria-pressed="false"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.3 5.2 7.9 4.5 4 4.5v13c3.9 0 6.3.7 8 2 1.7-1.3 4.1-2 8-2v-13c-3.9 0-6.3.7-8 2z"/><path d="M12 6.5v13"/></svg>Semestre</b><span>Estoy estudiando y conduzco menos</span><span class="act"></span></button>
     </div>
-    <div class="fld"><label for="ep-desde">¿Desde qué día?</label><input class="inp" type="date" id="ep-desde"></div>
-    <p class="hint" id="ep-trim"></p>
-    <label class="chk-line hide" id="ep-mover-w"><input type="checkbox" id="ep-mover" checked> <span id="ep-mover-t"></span></label>
-    <p class="err" id="ep-err" role="alert"></p>
-    <div class="actions"><button class="btn" type="button" id="ep-save">Guardar</button><button class="btn ghost small" type="button" id="ep-ver"></button></div>
     </div>
-    <div class="ep-blk">
-    <h3 class="sub-h">Fechas de tus épocas</h3>
-    <p class="hint">Pon las fechas de tus semestres y vacaciones y el dashboard cambia de época solo. Entre un período y otro sigue la época contraria a la que terminó.</p>
-    <div id="per-list"></div>
-    <div class="actions"><button class="btn ghost small" type="button" data-per-add="semestre">+ Semestre</button><button class="btn ghost small" type="button" data-per-add="vacaciones">+ Vacaciones</button></div>
-    <p class="err" id="per-err" role="alert"></p>
-    <div class="actions" id="per-save-w"><button class="btn" type="button" id="per-save">Guardar fechas</button></div>
-    </div>
-    <div class="actions"><button class="btn ghost" type="button" data-close>Cerrar</button></div>
-    <details class="pay" style="margin-top:16px"><summary>Historial de cambios rápidos</summary>
-      <div class="list" id="ep-hist"></div>
-      <div class="actions"><button class="btn ghost small" type="button" id="ep-undo">Deshacer el último cambio rápido</button></div>
-    </details>
   </div>
 </div>
 
@@ -434,8 +423,8 @@
 <script src="lib/firebase-app-compat.js"></script>
 <script src="lib/firebase-auth-compat.js"></script>
 <script src="lib/firebase-firestore-compat.js"></script>
-<script src="config.js?v=7"></script>
-<script src="nube.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="config.js?v=8"></script>
+<script src="nube.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
