@@ -10,10 +10,10 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#F2F2F7">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png?v=3">
-<link rel="apple-touch-icon" href="icon-180.png?v=3">
-<script src="tema.js?v=3"></script>
-<link rel="stylesheet" href="styles.css?v=3">
+<link rel="icon" href="icon-192.png?v=4">
+<link rel="apple-touch-icon" href="icon-180.png?v=4">
+<script src="tema.js?v=4"></script>
+<link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body class="espera sin-ia">
 <main id="login" class="card"><h1>Conducción</h1>
@@ -157,9 +157,13 @@
   <section id="view-metas" class="view" aria-label="Metas, horarios y límites">
     <div class="page">
       <div class="h2row tit"><h2>Metas y horarios</h2><button class="ico btn ghost small" type="button" id="metas-back" aria-label="Volver" title="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="seg ep-seg" id="cfg-modo" role="group" aria-label="Época a editar">
+        <button type="button" data-m="vacaciones" aria-pressed="true">Vacaciones</button>
+        <button type="button" data-m="semestre" aria-pressed="false">Semestre</button>
+      </div>
       <div class="card" id="meta-card">
         <h2>Meta económica</h2>
-        <p class="hint">Cuánto quieres ganar de ganancia neta. Cuenta todos tus turnos, en cualquier época, y en Hoy te dice cuánto te falta trabajar.</p>
+        <p class="hint">Cuánto quieres ganar de ganancia neta. Cuenta los turnos de esta época.</p>
         <div class="seg" id="meta-tipo" role="group" aria-label="Tipo de meta">
           <button type="button" data-t="semana" aria-pressed="true">Semanal</button>
           <button type="button" data-t="mes" aria-pressed="false">Mensual</button>
@@ -174,18 +178,15 @@
         <p class="err" id="meta-err" role="alert"></p>
         <div class="actions"><button class="btn ghost small" type="button" id="meta-quitar">Quitar meta</button></div>
       </div>
-      <div class="card">
-        <h2>Horarios y límites por época</h2>
-        <div class="seg" id="cfg-modo" role="group" aria-label="Época a editar">
-          <button type="button" data-m="vacaciones" aria-pressed="true">Vacaciones</button>
-          <button type="button" data-m="semestre" aria-pressed="false">Semestre</button>
-        </div>
-        <div class="fld"><div class="h2row"><span class="lb" id="fr-lb">Horarios habituales</span><button class="ico btn small" type="button" id="cfg-fr-add" aria-label="Agregar horario" title="Agregar horario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div><p class="hint" style="margin-top:0">Aparecen como atajos al registrar un turno de esta época y llenan la hora de inicio y de fin.</p><div id="cfg-fr"></div></div>
+      <div class="card" id="fr-card">
+        <div class="h2row"><h2 id="fr-lb">Horarios habituales</h2><button class="ico btn small" type="button" id="cfg-fr-add" aria-label="Agregar horario" title="Agregar horario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div><p class="hint">Aparecen como atajos al registrar un turno de esta época.</p><div id="cfg-fr"></div>
+      </div>
+      <div class="card" id="lim-card">
         <div class="g2 hide" style="margin-top:6px">
           <div class="fld"><label for="cfg-mh" id="mh-lb">Meta semanal de horas</label><input class="inp" id="cfg-mh" inputmode="decimal" placeholder="Sin meta"></div>
           <div class="fld"><label for="cfg-mn" id="mn-lb">Meta semanal de ganancia neta</label><input class="inp money" id="cfg-mn" inputmode="numeric" placeholder="Sin meta"></div>
         </div>
-        <h3 class="sub-h" id="lim-lb">Límites de horas</h3>
+        <h2 id="lim-lb">Límites de horas</h2>
         <p class="hint">Opcionales. Si están apagados o vacíos, no aparecen avisos de horas en esta época.</p>
         <label class="chk-line"><input type="checkbox" id="cfg-td-on"> Tope diario</label>
         <input class="inp" id="cfg-td" inputmode="decimal" placeholder="Horas por día" style="margin-top:8px">
@@ -435,8 +436,8 @@
 <script src="lib/firebase-app-compat.js"></script>
 <script src="lib/firebase-auth-compat.js"></script>
 <script src="lib/firebase-firestore-compat.js"></script>
-<script src="config.js?v=3"></script>
-<script src="nube.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="config.js?v=4"></script>
+<script src="nube.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

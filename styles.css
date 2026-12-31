@@ -1012,6 +1012,10 @@ body:has(>#fab:not(.hide)){padding-bottom:148px}
   #hoy-kpis .kpi .sub:empty{display:none}
 }
 
+/* ---- metas: una época a la vez para meta, horarios y límites ---- */
+.ep-seg{margin-top:0}
+#lim-card h2{color:var(--indigo-ink)!important}
+
 /* ---- páginas en computador ---- */
 #rep-card{order:1}#cons-card{order:2}#car-card{order:3}#tq-card{order:4}
 #cons-card>h2+*{margin-top:12px}

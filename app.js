@@ -40,12 +40,14 @@ const DOCS = [["licencia","Licencia de conducción"],["soat","SOAT"],["tecno","R
 const REQ_DEF = ["Documento de identidad","Licencia de conducción vigente","SOAT vigente","Revisión técnico-mecánica vigente","Tarjeta de propiedad del vehículo","Foto de perfil","Cuenta para recibir pagos","Verificación de antecedentes"];
 const PALETA = ["#2B2F38","#F2A97A","#7CCBA8","#7FB2E8","#A797E0","#E99AB3","#CDB98F"];
 const defTopes = () => ({diarioOn:false, diario:"", semanalOn:false, semanal:""});
-const defModo = () => ({franjas:[], metaHoras:"", metaNeta:"", topes:defTopes()});
+const defMeta = () => ({tipo:"semana", monto:"", desde:"", hasta:""});
+const normMeta = x => ({tipo:["semana","mes","fecha"].includes(x.tipo) ? x.tipo : "semana", monto:x.monto ?? "", desde:x.desde || "", hasta:x.hasta || ""});
+const defModo = () => ({franjas:[], metaHoras:"", metaNeta:"", topes:defTopes(), meta:defMeta()});
 const defConfig = () => ({
   modo:"vacaciones",
   apps:[{id:"uber",nombre:"Uber",color:"#2B2F38",activa:true,com:0},{id:"didi",nombre:"DiDi",color:"#F2A97A",activa:true,com:0},{id:"indrive",nombre:"InDrive",color:"#7CCBA8",activa:true,com:0}],
   modos:{vacaciones:defModo(), semestre:defModo()},
-  desgasteKm:"", docs:{}, odo:{km:"", fecha:""}, insc:{}, epocas:[], periodos:[], meta:{tipo:"semana", monto:"", desde:"", hasta:""},
+  desgasteKm:"", docs:{}, odo:{km:"", fecha:""}, insc:{}, epocas:[], periodos:[], meta:defMeta(),
   carro:{marca:"", modelo:"", anio:"", kmgIA:"", kmgMin:"", kmgMax:"", kmgNota:"", kmgKey:"", tanqueIA:"", tanqueGal:"", rayasTotal:"", precioRef:"", kmgRef:"", kmgUsar:"", kmgRech:""}, enCurso:null, caja:null
 });
 function mergeConfig(d) {
@@ -53,13 +55,12 @@ function mergeConfig(d) {
   if (d.modo === "semestre" || d.modo === "vacaciones") c.modo = d.modo;
   if (Array.isArray(d.apps) && d.apps.length) c.apps = d.apps.filter(a => a && a.id).map(a => ({id:a.id, nombre:a.nombre || "App", color:a.color || "#A797E0", activa:a.activa !== false, com:N(a.com)}));
   ["vacaciones","semestre"].forEach(m => { const x = (d.modos || {})[m] || {}; c.modos[m] = {franjas:Array.isArray(x.franjas) ? x.franjas : [], metaHoras:x.metaHoras ?? "", metaNeta:x.metaNeta ?? "",
-    topes:Object.assign(defTopes(), x.topes || d.topes || {})}; }); // los límites antiguos (iguales para las dos) pasan a cada época
+    topes:Object.assign(defTopes(), x.topes || d.topes || {}),
+    meta:normMeta(x.meta || d.meta || {monto:N(x.metaNeta) || ""})}; }); // los límites y la meta antiguos (iguales para las dos) pasan a cada época
   c.desgasteKm = d.desgasteKm ?? ""; c.docs = d.docs || {}; c.odo = Object.assign(c.odo, d.odo || {}); c.insc = d.insc || {};
   c.periodos = Array.isArray(d.periodos) ? d.periodos.filter(x => x && x.id && (x.modo === "vacaciones" || x.modo === "semestre")) : [];
   c.epocas = Array.isArray(d.epocas) ? d.epocas.filter(e => e && (e.modo === "vacaciones" || e.modo === "semestre") && e.desde) : [];
-  const mt = d.meta || {};
-  c.meta = {tipo:["semana","mes","fecha"].includes(mt.tipo) ? mt.tipo : "semana", monto:mt.monto ?? "", desde:mt.desde || "", hasta:mt.hasta || ""};
-  if (!d.meta) { const mn = N(((d.modos || {})[c.modo] || {}).metaNeta); if (mn) c.meta.monto = mn; } // la meta semanal anterior pasa a la nueva
+  c.meta = normMeta(d.meta || {}); // meta única de antes: ya no se edita, cada época tiene la suya
   c.carro = Object.assign(c.carro, d.carro && typeof d.carro === "object" ? d.carro : {});
   const ec = d.enCurso; c.enCurso = ec && ec.fecha && ec.inicio ? {fecha:ec.fecha, inicio:ec.inicio, kmIni:N(ec.kmIni) || "", rayasIni:ec.rayasIni === "" || ec.rayasIni == null ? "" : ND(ec.rayasIni), desde:N(ec.desde) || 0,
     terminado:!!ec.terminado, fin:ec.fin || "", kmFin:N(ec.kmFin) || "", rayasFin:ec.rayasFin === "" || ec.rayasFin == null ? "" : ND(ec.rayasFin)} : null;
@@ -331,20 +332,23 @@ function metaPeriodo(m) {
   if (m.tipo === "fecha") { const a = m.desde || t0, b = m.hasta || t0; return {a, b, nombre:`Meta al ${shortD(b)}`, renueva:""}; }
   const a = monday(t0); return {a, b:addD(a, 6), nombre:"Meta de la semana", renueva:"Se renueva cada lunes."};
 }
-function metaInfo() {
-  const m = C.meta || {}, monto = N(m.monto);
+// meta de una época: cuenta solo los turnos de esa época
+function metaInfo(e) {
+  e = e || VEN();
+  const m = C.modos[e].meta, monto = N(m.monto);
   if (!monto || (m.tipo === "fecha" && (!m.hasta || (m.desde && m.desde > m.hasta)))) return null;
   const P = metaPeriodo(m), t0 = today();
-  const a = agg(S.turnos.filter(t => t.fecha >= P.a && t.fecha <= P.b)); a.sub = subsEn(P.a, P.b); a.neta -= a.sub;
+  const suyos = S.turnos.filter(t => epTurno(t) === e);
+  const a = agg(suyos.filter(t => t.fecha >= P.a && t.fecha <= P.b)); a.sub = subsEn(P.a, P.b, e); a.neta -= a.sub;
   const falta = monto - a.neta, terminado = t0 > P.b, empezo = t0 >= P.a;
   const totalD = diffD(P.a, P.b) + 1, pasados = terminado ? totalD : empezo ? diffD(P.a, t0) + 1 : 0, quedan = terminado ? 0 : totalD - pasados + (empezo ? 1 : 0);
-  // ritmo para calcular cuánto falta: el de este periodo (si ya llevas 2 h), si no tu promedio en la época actual, si no todo tu registro
-  const ep = agg(S.turnos.filter(t => epTurno(t) === C.modo)), all = agg(S.turnos);
-  const [rate, fuente] = a.horas >= 2 && a.nh > 0 ? [a.nh, "tu ritmo en este periodo"] : ep.nh > 0 ? [ep.nh, `tu promedio en ${MODOL[C.modo].toLowerCase()}`] : all.nh > 0 ? [all.nh, "tu promedio"] : [null, ""];
+  // ritmo para calcular cuánto falta: el de este periodo (si ya llevas 2 h), si no tu promedio en esa época, si no todo tu registro
+  const ep = agg(suyos), all = agg(S.turnos);
+  const [rate, fuente] = a.horas >= 2 && a.nh > 0 ? [a.nh, "tu ritmo en este periodo"] : ep.nh > 0 ? [ep.nh, `tu promedio en ${MODOL[e].toLowerCase()}`] : all.nh > 0 ? [all.nh, "tu promedio"] : [null, ""];
   const turnoH = all.n ? all.horas / all.n : null;
-  const res = {m, P, monto, a, falta, terminado, empezo, totalD, pasados, quedan, rate, fuente, turnoH};
+  const res = {e, m, P, monto, a, falta, terminado, empezo, totalD, pasados, quedan, rate, fuente, turnoH};
   // la cuota de hoy se fija con lo que faltaba al empezar el día: no baja mientras trabajas hoy; mañana se recalcula con lo que hiciste
-  const hoyN = empezo && !terminado ? agg(S.turnos.filter(t => t.fecha === t0)).neta : 0;
+  const hoyN = empezo && !terminado ? agg(suyos.filter(t => t.fecha === t0)).neta : 0;
   const faltaIni = falta + hoyN; res.hoyN = hoyN;
   if (falta > 0 && quedan > 0) { res.diaM = faltaIni / quedan; res.semanas = quedan / 7; if (quedan > 7) res.semM = res.diaM * 7; }
   if (rate && falta > 0 && quedan > 0) { res.h = falta / rate; res.porDia = faltaIni / rate / quedan; res.turnos = turnoH ? Math.ceil(res.h / turnoH) : null; }
@@ -352,7 +356,7 @@ function metaInfo() {
 }
 function renderMeta() {
   const el = $("hoy-meta-card"), I = metaInfo();
-  if (!I) { setHTML(el, `<div class="h2row"><h2>Meta económica</h2><button class="ico btn small" type="button" data-go-metas aria-label="Definir meta" title="Definir meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div><p class="empty izq">Sin meta todavía.</p>`); return; }
+  if (!I) { setHTML(el, `<div class="h2row"><h2>Meta económica</h2><button class="ico btn small" type="button" data-go-metas aria-label="Definir meta" title="Definir meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div><p class="empty izq">Sin meta en ${MODOL[VEN()].toLowerCase()}.</p>`); return; }
   const {P, monto, a, falta} = I;
   let h = `<div class="wk-h"><h2>${esc(P.nombre)}</h2><button class="ico btn ghost small" type="button" data-go-metas aria-label="Cambiar meta" title="Cambiar meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/><path d="M14.5 6.5l3 3"/></svg></button></div>`;
   const esperado = I.totalD ? Math.max(0, I.pasados - 1) / I.totalD : 1; // hoy aún no termina
@@ -364,7 +368,7 @@ function renderMeta() {
   if (falta <= 0 || I.terminado) {}
   else if (!I.rate) h += `<div class="proj"><span class="ii"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg></span><div><div class="pk">Te faltan ${money(falta)}</div><div class="pv">${money(I.diaM)} <small>por día</small></div><p>${I.quedan} ${pl(I.quedan,"día","días")}. Con tus turnos se calculan las horas.</p></div></div>`;
   else {
-    const T = (C.modos[epocaDe(today())] || {}).topes || {}, wk = agg(S.turnos.filter(t => monday(t.fecha) === monday(today())));
+    const T = C.modos[I.e].topes || {}, wk = agg(S.turnos.filter(t => monday(t.fecha) === monday(today())));
     let w = "";
     if (T.diarioOn && ND(T.diario) > 0 && I.porDia > ND(T.diario)) w += ` Son más de tus ${hrs(ND(T.diario))} diarias: necesitarías más días o subir tu neta por hora.`;
     if (T.semanalOn && ND(T.semanal) > 0) { const sem = I.m.tipo === "semana" ? wk.horas + I.h : I.porDia * 7;
@@ -377,8 +381,8 @@ function renderMeta() {
   setHTML(el, h);
 }
 function metaTexto() {
-  const I = metaInfo(); if (!I) return "Meta económica: sin meta definida.";
-  let t = `Meta económica (${I.P.nombre.toLowerCase()}, ${rangeLabel(I.P.a, I.P.b)}): ${money(I.monto)} de ganancia neta · llevas ${money(I.a.neta)} (${Math.round(I.a.neta / I.monto * 100)} %)`;
+  const I = metaInfo(); if (!I) return `Meta económica (${MODOL[VEN()].toLowerCase()}): sin meta definida.`;
+  let t = `Meta económica (${MODOL[I.e].toLowerCase()}, ${I.P.nombre.toLowerCase()}, ${rangeLabel(I.P.a, I.P.b)}): ${money(I.monto)} de ganancia neta · llevas ${money(I.a.neta)} (${Math.round(I.a.neta / I.monto * 100)} %)`;
   if (I.falta <= 0) t += " · cumplida.";
   else if (I.terminado) t += ` · terminó sin cumplirse; faltaron ${money(I.falta)}.`;
   else if (I.h) t += ` · faltan ${money(I.falta)}: ${money(I.diaM)} por día${I.semM ? ` / ${money(I.semM)} por semana` : ""} = unas ${hm(I.h)} más, ${hm(I.porDia)} por día en ${I.quedan} ${pl(I.quedan,"día","días")} (con ${I.fuente}, ${money(I.rate)}/h).`;
@@ -550,15 +554,15 @@ function renderConfig() {
   setSeg("cfg-modo", cfgModo, "m");
   const M = C.modos[cfgModo];
   morph($("cfg-fr"), M.franjas.length ? M.franjas.map((f, i) => `<div class="fr-row" data-fr="${i}"><input class="inp sm nm" data-k="nombre" value="${esc(f.nombre)}" placeholder="Nombre" aria-label="Nombre del horario"><input class="inp sm" type="time" data-k="ini" value="${esc(f.ini)}" aria-label="Inicio"><input class="inp sm" type="time" data-k="fin" value="${esc(f.fin)}" aria-label="Fin"><button class="xb" type="button" data-k="del" aria-label="Quitar horario">×</button></div>`).join("")
-    : `<p class="hint">Sin horarios en ${MODOL[cfgModo]}.</p>`);
-  $("fr-lb").textContent = `Horarios habituales de ${MODOL[cfgModo].toLowerCase()}`;
-  const MT = C.meta || {};
+    : `<p class="hint">Sin horarios en ${MODOL[cfgModo].toLowerCase()}.</p>`);
+  $("fr-lb").textContent = "Horarios habituales";
+  const MT = M.meta;
   setSeg("meta-tipo", MT.tipo || "semana", "t");
   $("meta-fechas").classList.toggle("hide", MT.tipo !== "fecha");
   setVal("meta-monto", mVal(MT.monto)); setVal("meta-desde", MT.desde || ""); setVal("meta-hasta", MT.hasta || "");
-  { const I = metaInfo(), P = metaPeriodo(MT);
+  { const I = metaInfo(cfgModo), P = metaPeriodo(MT);
     $("meta-err").textContent = MT.tipo === "fecha" && MT.desde && MT.hasta && MT.desde > MT.hasta ? "La fecha final va después de la inicial." : "";
-    $("meta-per").textContent = !N(MT.monto) ? "Sin meta por ahora." : MT.tipo === "fecha" && !MT.hasta ? "Elige hasta qué fecha." :
+    $("meta-per").textContent = !N(MT.monto) ? `Sin meta en ${MODOL[cfgModo].toLowerCase()}.` : MT.tipo === "fecha" && !MT.hasta ? "Elige hasta qué fecha." :
       `Cuenta del ${fDL(P.a)} al ${fDL(P.b)}.${P.renueva ? " " + P.renueva : ""}` + (I ? ` Llevas ${money(I.a.neta)} de ${money(I.monto)}.` : ""); }
   $("meta-quitar").classList.toggle("hide", !N(MT.monto));
   $("mh-lb").textContent = `Meta semanal de horas (${MODOL[cfgModo].toLowerCase()})`;
@@ -566,7 +570,7 @@ function renderConfig() {
   setVal("cfg-mh", M.metaHoras === "" ? "" : String(M.metaHoras).replace(".", ","));
   setVal("cfg-mn", mVal(M.metaNeta));
   const TP = M.topes || defTopes();
-  $("lim-lb").textContent = `Límites de horas (${MODOL[cfgModo].toLowerCase()})`;
+  $("lim-lb").textContent = "Límites de horas";
   setChk("cfg-td-on", !!TP.diarioOn); setVal("cfg-td", TP.diario === "" ? "" : String(TP.diario).replace(".", ","));
   setChk("cfg-ts-on", !!TP.semanalOn); setVal("cfg-ts", TP.semanal === "" ? "" : String(TP.semanal).replace(".", ","));
   setVal("cfg-des", mVal(C.desgasteKm));
@@ -611,7 +615,7 @@ const cfgTs = {};
 let cfgPrev = JSON.parse(JSON.stringify(C));
 const cfgJ = v => JSON.stringify(v === undefined ? null : v);
 // cada ajuste de una época se sincroniza por separado (horarios, metas y límites), para que dos dispositivos no se pisen
-const MODO_SUB = ["franjas","metaHoras","metaNeta","topes"];
+const MODO_SUB = ["franjas","metaHoras","metaNeta","topes","meta"];
 const CFG_KEYS = Object.keys(defConfig()).filter(k => k !== "modos").concat(...["vacaciones","semestre"].map(m => MODO_SUB.map(x => `modos~${m}~${x}`)));
 const gp = (o, k) => k.split("~").reduce((a, x) => a == null ? undefined : a[x], o);
 const sp = (o, k, v) => { const ps = k.split("~"); let a = o; for (let i = 0; i < ps.length - 1; i++) { if (a[ps[i]] == null || typeof a[ps[i]] !== "object") a[ps[i]] = {}; a = a[ps[i]]; } a[ps[ps.length - 1]] = v; };
@@ -1137,7 +1141,7 @@ function porReponer() {
 }
 function kmAgg(list) { const K = list.filter(t => N(t.km) > 0), km = K.reduce((x, t) => x + N(t.km), 0), a = agg(K), g = K.reduce((x, t) => x + N(t.gasolina), 0);
   return {n:K.length, km, ingKm:km ? a.ing / km : null, netaKm:km ? a.neta / km : null, gasKm:km && g ? g / km : null}; }
-const subsEn = (a, b) => S.movs.filter(m => esSub(m) && (!a || m.fecha >= a) && (!b || m.fecha <= b)).reduce((x, m) => x + N(m.monto), 0);
+const subsEn = (a, b, ep) => S.movs.filter(m => esSub(m) && (!ep || epocaDe(m.fecha) === ep) && (!a || m.fecha >= a) && (!b || m.fecha <= b)).reduce((x, m) => x + N(m.monto), 0);
 function acumulado() { const ganado = agg(S.turnos).neta - subsEn(), retirado = S.retiros.reduce((x, r) => x + N(r.monto), 0); return {ganado, retirado, saldo:ganado - retirado}; }
 
 // ---------- formulario de turno: km y gasolina ----------
@@ -1874,19 +1878,20 @@ $("cfg-apps").addEventListener("change", e => { const row = e.target.closest("[d
     if (k === "activa") n.activa = e.target.checked; else if (k === "com") n.com = Math.max(0, Math.min(100, ND(e.target.value))); else if (k === "nombre") n.nombre = e.target.value.trim() || a.nombre; else n[k] = e.target.value; return n; });
   if (k !== "color") e.target.blur(); saveConfig(); });
 $("cfg-app-add").addEventListener("click", () => { C.apps = C.apps.concat({id:rid("a"), nombre:"Nueva app", color:PALETA[C.apps.length % PALETA.length], activa:true, com:0}); saveConfig(); });
-$("cfg-modo").addEventListener("click", e => { const b = e.target.closest("[data-m]"); if (!b) return; cfgModo = b.dataset.m; $("cfg-fr").innerHTML = ""; renderConfig(); });
+const MODO_INP = ["cfg-mh","cfg-mn","cfg-td","cfg-ts","meta-monto"];
+$("cfg-modo").addEventListener("click", e => { const b = e.target.closest("[data-m]"); if (!b) return; cfgModo = b.dataset.m; $("cfg-fr").innerHTML = ""; MODO_INP.forEach(id => { delete $(id).dataset.sent; }); renderConfig(); });
 const setModo = fn => { const M = JSON.parse(JSON.stringify(C.modos[cfgModo])); fn(M); C.modos = Object.assign({}, C.modos, {[cfgModo]:M}); saveConfig(); };
 $("cfg-fr").addEventListener("change", e => { const r = e.target.closest("[data-fr]"); if (!r) return; setModo(M => { M.franjas[+r.dataset.fr][e.target.dataset.k] = e.target.value; }); });
 $("cfg-fr").addEventListener("click", e => { const b = e.target.closest("[data-k=del]"); if (!b) return; const i = +b.closest("[data-fr]").dataset.fr; setModo(M => M.franjas.splice(i, 1)); });
 $("cfg-fr-add").addEventListener("click", () => setModo(M => M.franjas.push({nombre:"", ini:"", fin:""})));
 // meta económica
-const setMeta = patch => { C.meta = Object.assign({}, C.meta || {}, patch); saveConfig(); };
+const setMeta = (patch, ep) => { ep = ep || cfgModo; C.modos = Object.assign({}, C.modos, {[ep]:Object.assign({}, C.modos[ep], {meta:Object.assign({}, C.modos[ep].meta, patch)})}); saveConfig(); };
 $("meta-tipo").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (!b) return; const t = b.dataset.t;
-  setMeta(t === "fecha" ? {tipo:t, desde:(C.meta || {}).desde || today(), hasta:(C.meta || {}).hasta || addD(today(), 13)} : {tipo:t}); });
+  setMeta(t === "fecha" ? {tipo:t, desde:C.modos[cfgModo].meta.desde || today(), hasta:C.modos[cfgModo].meta.hasta || addD(today(), 13)} : {tipo:t}); });
 $("meta-monto").addEventListener("change", e => setMeta({monto:e.target.value.trim() === "" ? "" : N(e.target.value)}));
 $("meta-desde").addEventListener("change", e => setMeta({desde:e.target.value}));
 $("meta-hasta").addEventListener("change", e => setMeta({hasta:e.target.value}));
-$("meta-quitar").addEventListener("click", () => { const prev = Object.assign({}, C.meta); setMeta({monto:""}); undoToast("Meta quitada.", () => { C.meta = prev; saveConfig(); }); });
+$("meta-quitar").addEventListener("click", () => { const ep = cfgModo, monto = C.modos[ep].meta.monto; setMeta({monto:""}); undoToast("Meta quitada.", () => setMeta({monto}, ep)); });
 document.addEventListener("click", e => { if (e.target.closest("[data-go-metas]")) showView("metas"); });
 $("cfg-mh").addEventListener("change", e => { const v = e.target.value.trim(); setModo(M => M.metaHoras = v === "" ? "" : ND(v)); });
 document.querySelectorAll("input.money").forEach(i => { if (!i.closest(".sheet")) i.addEventListener("input", () => moneyFmtInput(i)); });
@@ -1894,7 +1899,7 @@ $("cfg-mn").addEventListener("change", e => { const v = e.target.value.trim(); s
 const topeCh = () => setModo(M => { M.topes = {diarioOn:$("cfg-td-on").checked, diario:$("cfg-td").value.trim() === "" ? "" : ND($("cfg-td").value), semanalOn:$("cfg-ts-on").checked, semanal:$("cfg-ts").value.trim() === "" ? "" : ND($("cfg-ts").value)}; });
 ["cfg-td-on","cfg-td","cfg-ts-on","cfg-ts"].forEach(id => $(id).addEventListener("change", topeCh));
 $("cfg-des").addEventListener("change", e => { C.desgasteKm = e.target.value.trim() === "" ? "" : N(e.target.value); saveConfig(); });
-let typeT = null; const onType = (id, fn) => $(id).addEventListener("input", () => { clearTimeout(typeT); typeT = setTimeout(() => { $(id).dataset.sent = $(id).value; fn(); }, 600); });
+let typeT = null; const onType = (id, fn) => $(id).addEventListener("input", () => { clearTimeout(typeT); const ep = cfgModo; typeT = setTimeout(() => { if (ep !== cfgModo) return; $(id).dataset.sent = $(id).value; fn(); }, 600); });
 // al salir del campo no se vuelve a guardar un valor que ya se guardó mientras escribías
 ["cfg-mh","cfg-mn","cfg-td","cfg-ts","cfg-des","meta-monto"].forEach(id => { const el = $(id);
   el.addEventListener("change", ev => { if (el.dataset.sent === el.value) ev.stopImmediatePropagation(); else el.dataset.sent = el.value; }, true); });
