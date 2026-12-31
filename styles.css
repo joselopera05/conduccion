@@ -948,7 +948,7 @@ body:is(.sin-sesion,.espera)>:is(.barra,#fab){display:none!important}
 .acum-act{display:flex;gap:8px;margin-top:12px}
 .acum-act .btn.ico{width:38px!important;height:38px!important;border-radius:11px!important}
 .acum-act .btn.ico svg{width:19px;height:19px}
-html .acum-act .btn.ico.gasto.ghost,html[data-theme="dark"] .acum-act .btn.ico.gasto.ghost{color:var(--red)!important}
+html .acum-act .btn.ico.gasto{background:var(--red)!important;color:#fff!important}
 .h2row{min-height:34px}
 .h2row.tit h2{font-size:20px;line-height:25px}
 #hoy-meta-card .wk-h{flex-wrap:nowrap;align-items:center}
