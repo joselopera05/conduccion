@@ -30,8 +30,6 @@ const rangeLabel = (x, y) => { const a = parse(x), b = parse(y);
   return a.getMonth() === b.getMonth() ? `${a.getDate()}–${b.getDate()} ${MES[b.getMonth()]}` : `${a.getDate()} ${MES[a.getMonth()]}–${b.getDate()} ${MES[b.getMonth()]}`; };
 const wkLabel = m => rangeLabel(m, addD(m, 6));
 const shortD = s => { const d = parse(s); return d.getDate() + " " + MES[d.getMonth()]; };
-try { const d = new Date(), t = d.toLocaleDateString("es-CO", {weekday:"long", day:"numeric", month:"long"}), c = d.toLocaleDateString("es-CO", {weekday:"short", day:"numeric", month:"short"}).replace(/\./g, "").replace(",", "");
-  $("hoy-fecha").innerHTML = `<span class="f-l">${t.charAt(0).toUpperCase() + t.slice(1)}</span><span class="f-c">${c.charAt(0).toUpperCase() + c.slice(1)}</span>`; } catch(e) {}
 
 // ---------- configuración ----------
 const FR = ["mañana","tarde","noche","madrugada"];
@@ -112,7 +110,6 @@ function motivoActual() {
   return {txt:e.k === "fin" ? `desde el ${fDL(e.d)}, cuando terminó tu ${MODOL[e.x.modo].toLowerCase()}` : `desde el ${fDL(e.d)}`};
 }
 function desdeActual() { const e = eventosEp().filter(x => x.d <= today()).pop(); return e && e.d > "2001" ? e.d : null; }
-const EPC = {vacaciones:"#00C8B3", semestre:"#6155F5"};
 
 // ---------- cálculos ----------
 function calc(t) {
@@ -215,9 +212,9 @@ function chart(el, o) {
   const x0 = L, cw = (W - L - R) / n;
   let g = "";
   for (let v = bot; v <= top + 1e-9; v += step) { const yy = y(v);
-    g += `<line x1="${L}" x2="${W - R + 4}" y1="${yy}" y2="${yy}" stroke="rgba(60,60,67,.14)" stroke-width="1"${v === 0 ? "" : ' stroke-dasharray="2 3"'}/><text x="${W - R + 10}" y="${yy + 4}" text-anchor="start" font-size="11" fill="#8E8E93">${esc(shortM(v))}</text>`; }
+    g += `<line x1="${L}" x2="${W - R + 4}" y1="${yy}" y2="${yy}" stroke="var(--line)" stroke-width="1"${v === 0 ? "" : ' stroke-dasharray="2 3"'}/><text x="${W - R + 10}" y="${yy + 4}" text-anchor="start" font-size="11" fill="var(--tert)">${esc(shortM(v))}</text>`; }
   const lstep = Math.ceil(n / Math.max(1, Math.floor((W - L - R) / 46)));
-  o.labels.forEach((lb, i) => { if (i % lstep === 0 || i === n - 1) g += `<text x="${x0 + cw * i + cw / 2}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#8E8E93">${esc(lb)}</text>`; });
+  o.labels.forEach((lb, i) => { if (i % lstep === 0 || i === n - 1) g += `<text x="${x0 + cw * i + cw / 2}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--tert)">${esc(lb)}</text>`; });
   const tipCol = i => esc(o.labels[i] + "\n" + o.series.map(s => s.values[i] == null ? "" : (o.series.length > 1 ? s.name + ": " : o.tipLabel ? o.tipLabel + ": " : "") + money(s.values[i]) + (o.unit || "")).filter(Boolean).join("\n") + (o.extra && o.extra[i] ? "\n" + o.extra[i] : ""));
   // barra con esquinas superiores redondeadas
   const bar = (x, y1, w, h, r, fill, cls) => { r = Math.max(0, Math.min(r, w / 2, h)); return `<path class="${cls || "bar"}" d="M${x} ${y1 + h}V${y1 + r}Q${x} ${y1} ${x + r} ${y1}H${x + w - r}Q${x + w} ${y1} ${x + w} ${y1 + r}V${y1 + h}Z" fill="${fill}"/>`; };
@@ -227,8 +224,8 @@ function chart(el, o) {
       d += `C${p1[0] + (p[0] - p0[0]) / 6} ${p1[1] + (p[1] - p0[1]) / 6} ${p[0] - (p3[0] - p1[0]) / 6} ${p[1] - (p3[1] - p1[1]) / 6} ${p[0]} ${p[1]}`; });
     const gid = "g" + Math.random().toString(36).slice(2, 7), last = pts[pts.length - 1];
     if (pts.length > 1) g += `<defs><linearGradient id="${gid}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#34C759" stop-opacity=".28"/><stop offset="1" stop-color="#34C759" stop-opacity="0"/></linearGradient></defs><path d="${d}L${last[0]} ${y(Math.max(bot, 0))}L${pts[0][0]} ${y(Math.max(bot, 0))}Z" fill="url(#${gid})"/>`;
-    g += `<path class="ln" style="--len:${W * 3}" d="${d}" fill="none" stroke="#008932" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>`;
-    if (last) g += `<circle cx="${last[0]}" cy="${last[1]}" r="5.5" fill="#008932" stroke="#fff" stroke-width="2.5"/>`;
+    g += `<path class="ln" style="--len:${W * 3}" d="${d}" fill="none" stroke="var(--green-ink)" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>`;
+    if (last) g += `<circle cx="${last[0]}" cy="${last[1]}" r="5.5" fill="var(--green-ink)" stroke="var(--surface)" stroke-width="2.5"/>`;
   } else {
     const bw = Math.min(40, cw * .6);
     o.labels.forEach((lb, i) => {
@@ -267,7 +264,7 @@ function renderHoy() {
   $("hoy-kpis").innerHTML =
     kpi("Horas de hoy", hNum(aH.horas) + "<small>h</small>", aH.n ? `${aH.n} ${pl(aH.n,"turno","turnos")}` : "", "cielo", "sm") +
     kpi("Neta de hoy", money(aH.neta), aH.n ? "Ingreso " + money(aH.ing) : "", "menta", "sm") +
-    kpi("Neta por hora, semana", moneyOr(aW.nh), hrs(aW.horas) + " esta semana", "lavanda", "sm");
+    kpi("Neta/hora", moneyOr(aW.nh), hrs(aW.horas) + " esta semana", "lavanda", "sm");
   // avisos: los límites son los de la época en que estás hoy
   const eHoy = epocaDe(t0), av = [], T = C.modos[eHoy].topes || {}, eL = MODOL[eHoy].toLowerCase();
   if (T.diarioOn && ND(T.diario) > 0 && allH.horas > ND(T.diario)) av.push(["bad", "Superaste tu tope diario", `Llevas ${hrs(allH.horas)} hoy y tu tope en ${eL} es ${hrs(ND(T.diario))}.`]);
@@ -355,10 +352,9 @@ function metaInfo() {
 }
 function renderMeta() {
   const el = $("hoy-meta-card"), I = metaInfo();
-  if (!I) { setHTML(el, `<h2>Meta económica</h2><p class="hint">Define cuánto quieres ganar esta semana, este mes o hasta una fecha, y aquí verás cuánto te falta trabajar.</p><div class="actions"><button class="btn ghost small" type="button" data-go-metas>Definir meta</button></div>`); return; }
+  if (!I) { setHTML(el, `<div class="h2row"><h2>Meta económica</h2><button class="ico btn small" type="button" data-go-metas aria-label="Definir meta" title="Definir meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div><p class="empty izq">Sin meta todavía.</p>`); return; }
   const {P, monto, a, falta} = I;
-  let h = `<div class="wk-h"><h2>${esc(P.nombre)}</h2><button class="btn ghost small" type="button" data-go-metas>Cambiar</button></div>
-    ${P.renueva ? `<p class="hint">${esc(P.renueva)}</p>` : ""}`;
+  let h = `<div class="wk-h"><h2>${esc(P.nombre)}</h2><button class="ico btn ghost small" type="button" data-go-metas aria-label="Cambiar meta" title="Cambiar meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/><path d="M14.5 6.5l3 3"/></svg></button></div>`;
   const esperado = I.totalD ? Math.max(0, I.pasados - 1) / I.totalD : 1; // hoy aún no termina
   h += `<div class="rings">${ringMeta(a.neta / monto, esperado || .01, shortM(a.neta), `de ${shortM(monto)}`, "", `${money(a.neta)}`)}</div>`;
   if (falta <= 0) h += `<div class="proj ok"><span class="ii"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><div><div class="pk">${esc(P.nombre)}</div><div class="pv">¡Cumplida!</div><p>Llevas ${money(a.neta)} de ${money(monto)}${falta < 0 ? `: ${money(-falta)} de más` : ""}.</p></div></div>`;
@@ -556,7 +552,6 @@ function renderConfig() {
   morph($("cfg-fr"), M.franjas.length ? M.franjas.map((f, i) => `<div class="fr-row" data-fr="${i}"><input class="inp sm nm" data-k="nombre" value="${esc(f.nombre)}" placeholder="Nombre" aria-label="Nombre del horario"><input class="inp sm" type="time" data-k="ini" value="${esc(f.ini)}" aria-label="Inicio"><input class="inp sm" type="time" data-k="fin" value="${esc(f.fin)}" aria-label="Fin"><button class="xb" type="button" data-k="del" aria-label="Quitar horario">×</button></div>`).join("")
     : `<p class="hint">Sin horarios en ${MODOL[cfgModo]}.</p>`);
   $("fr-lb").textContent = `Horarios habituales de ${MODOL[cfgModo].toLowerCase()}`;
-  document.querySelector("#view-metas .card").style.setProperty("--accent", EPC[cfgModo]);
   const MT = C.meta || {};
   setSeg("meta-tipo", MT.tipo || "semana", "t");
   $("meta-fechas").classList.toggle("hide", MT.tipo !== "fecha");
@@ -583,10 +578,10 @@ function renderVentana() {
   if (hayCalendario()) C.modo = epocaDe(today()); // la época actual sale de tus fechas
   const V = VEN(), ver = V !== C.modo; document.body.dataset.ventana = V;
   const b = $("ep-btn"); b.classList.toggle("ver", ver);
-  $("ep-ico").innerHTML = EPI[V]; $("ep-k").textContent = ver ? "SOLO VIENDO" : "ESTOY EN"; $("ep-v").textContent = MODOL[V]; $("ep-btn").setAttribute("aria-label", (ver ? "Solo viendo " : "Estoy en ") + MODOL[V] + ". Cambiar época"); $("ep-btn").title = (ver ? "Solo viendo " : "Estoy en ") + MODOL[V];
-  b.setAttribute("aria-label", ver ? `Estás viendo ${MODOL[V]}. Toca para volver a ${MODOL[C.modo]}` : `Estoy en ${MODOL[V]}. Toca para cambiar la época o sus fechas`);
-  const mo = motivoActual();
-  $("ep-sub").textContent = ver ? `Tu época actual es ${MODOL[C.modo].toLowerCase()}. Toca el botón para volver.` : mo.p ? `Hasta el ${fDL(mo.p.hasta)}, según tus fechas.` : mo.txt ? mo.txt.charAt(0).toUpperCase() + mo.txt.slice(1) + "." : "";
+  $("ep-ico").innerHTML = EPI[V];
+  const mo = motivoActual(), por = mo.p ? ` Hasta el ${fDL(mo.p.hasta)}, según tus fechas.` : "";
+  b.title = ver ? `Estás viendo ${MODOL[V]}. Toca para volver a ${MODOL[C.modo]}` : `Estoy en ${MODOL[V]}.${por} Toca para cambiar la época o sus fechas`; b.setAttribute("aria-label", b.title);
+  $("ep-sub").classList.toggle("hide", !ver); $("ep-sub").textContent = ver ? `Solo estás viendo ${MODOL[V].toLowerCase()}. Tu época actual es ${MODOL[C.modo].toLowerCase()}.` : "";
 }
 function render() {
   renderVentana();
@@ -600,10 +595,11 @@ function showView(v) {
   if (v === "metas" && view !== "metas") { cfgModo = VEN(); $("cfg-fr").innerHTML = ""; }
   view = v;
   document.querySelectorAll(".view").forEach(s => s.classList.toggle("on", s.id === "view-" + v));
-  document.querySelectorAll("nav.tabs-top [data-view]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.view === v)));
+  document.querySelectorAll("nav.menu [data-view]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.view === v)));
   document.querySelectorAll("nav.tabs-bottom [data-view]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.view === v)));
   $("btn-gear").setAttribute("aria-pressed", String(v === "config"));
   $("btn-metas").setAttribute("aria-pressed", String(v === "metas"));
+  $("fab").classList.toggle("hide", v !== "turnos");
 
   window.scrollTo(0, 0); render();
 }
@@ -1021,6 +1017,7 @@ $("t-del").addEventListener("click", () => { if (!F || !F.t || !store) return;
 const IFUEL_S = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 14 5v15M3 20h12M4 10h10"/><path d="M14 8h2.5a1.5 1.5 0 0 1 1.5 1.5V16a1.5 1.5 0 0 0 3 0V8.5L18.5 6"/></svg>';
 const ICAM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 const IPLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>';
+const ponIni = (b, ic, t, c) => { b.className = "qbtn " + c; b.title = t; b.setAttribute("aria-label", t); setHTML(b, `<span class="qi">${ic}</span>`); };
 const ISTOP = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>';
 const ISPARK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>';
 const dec1 = x => (Math.round(x * 10) / 10).toLocaleString("es-CO", {maximumFractionDigits:1});
@@ -1223,10 +1220,10 @@ function renderRun() {
     const ge = km > 0 ? reponerDe(km, 0, r.fecha) : null, rpt = porReponer(), mas = ge && rpt.pesos > ge.pesos + 100;
     const tqTxt = ge ? `<div class="tr-tq">${IFUEL_S}<span>Tanquear por este turno ≈ <b>${dec2(ge.gal)} gal</b>${mas ? `<small>En total por reponer ≈ ${dec2(rpt.gal)} gal (${money(Math.round(rpt.pesos / 100) * 100)})</small>` : ""}</span><b class="v">${money(ge.pesos)}</b></div>` : "";
     setHTML($("run-box"), `<div class="run" style="background:var(--durazno)"><div class="run-h"><span class="run-dot" aria-hidden="true" style="background:var(--orange);animation:none;box-shadow:none"></span><span class="run-t">Turno terminado · falta registrar la plata</span></div><div class="run-s">${esc(r.inicio)}–${esc(r.fin)}${r.fecha !== today() ? " del " + esc(fD(r.fecha)) : ""} · ${hm(horasRango(r.inicio, r.fin))}${km ? ` · ${fmtN(km)} km` : ""}${hayRay(r.rayasFin) ? ` · terminó en ${rayTxt(r.rayasFin)} rayas` : ""}</div>${tqTxt}<button type="button" class="linkbtn" id="run-fix">Corregir el final</button></div>`);
-    setHTML(b, '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>' + "Registrar la plata del turno"); return; }
+    ponIni(b, '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></svg>', "Registrar la plata del turno", "plata"); return; }
   if (r) { setHTML($("run-box"), `<div class="run"><div class="run-h"><span class="run-dot" aria-hidden="true"></span><span class="run-t">Turno en curso · ${hm(runMins(r) / 60)}</span></div><div class="run-s">Desde las ${esc(r.inicio)}${r.fecha !== today() ? " del " + esc(fD(r.fecha)) : ""}${N(r.kmIni) ? ` · el tablero marcaba ${fmtN(N(r.kmIni))} km` : ""}</div></div>`);
-    setHTML(b, ISTOP + "Terminar turno"); }
-  else { setHTML($("run-box"), ""); setHTML(b, IPLAY + "Iniciar turno"); }
+    ponIni(b, ISTOP, "Terminar turno", "fin"); }
+  else { setHTML($("run-box"), ""); ponIni(b, IPLAY, "Iniciar turno", "ini"); }
 }
 setInterval(() => { if (C.enCurso && view === "hoy") renderRun(); }, 30000);
 let OD = null;
@@ -1435,7 +1432,7 @@ function renderAcum() {
     `<button type="button" class="ret-row" data-ret="${esc(h.x.id)}"><span class="rm">${esc(h.x.motivo || "Retiro")}<span>${esc(fD(h.x.fecha))}${h.x.de ? " · de " + esc(LUGL[h.x.de] || "") : ""}</span></span><span class="rv">−${money(N(h.x.monto))}</span></button>` :
     `<button type="button" class="ret-row mov-row" data-mov="${esc(h.x.id)}"><span class="rm">${esc(LUGL[h.x.de] || "")} → ${esc(LUGL[h.x.a] || "")}<span>${esc(fD(h.x.fecha))}${h.x.nota ? " · " + esc(h.x.nota) : ""}</span></span><span class="rv">${money(N(h.x.monto))}</span></button>`;
   const vis = movAll ? hist : hist.slice(0, 3);
-  const acts = `<div class="acum-act"><button class="btn small" type="button" id="btn-ret">Retirar</button>${L ? `<button class="btn ghost small" type="button" id="btn-mov">Mover</button>` : ""}<button class="btn ghost small" type="button" id="btn-caja">Ajustar</button>${L ? `<button class="btn ghost small btn-sub" type="button" id="btn-sub">Suscripción</button>` : ""}</div>`;
+  const acts = `<div class="acum-act"><button class="ico btn " type="button" id="btn-ret" aria-label="Retirar" title="Retirar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="10" rx="2"/><circle cx="12" cy="7.5" r="1.8"/><path d="M12 15.5v6M9 18.8l3 3 3-3"/></svg></button>${L ? `<button class="ico btn ghost " type="button" id="btn-mov" aria-label="Mover entre lugares" title="Mover entre lugares"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15M15.5 4.5L19 8l-3.5 3.5"/><path d="M20 16H5M8.5 12.5L5 16l3.5 3.5"/></svg></button>` : ""}<button class="ico btn ghost " type="button" id="btn-caja" aria-label="Ajustar saldos" title="Ajustar saldos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/><path d="M14.5 6.5l3 3"/></svg></button>${L ? `<button class="ico btn ghost btn-sub" type="button" id="btn-sub" aria-label="Suscripción DiDi" title="Suscripción DiDi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/><path d="M9.5 15l2 2 3.5-3.5"/></svg></button>` : ""}</div>`;
   let h;
   if (L) { const tot = lugTotal(L), gas = rp.pesos || 0;
     h = `<div class="h2row"><h2>Tu plata</h2></div>
@@ -1555,7 +1552,7 @@ function renderGasHoy() {
   else if (rp.km && rp.gal && !desg) rep = `<div class="repo">${rp.last ? `Desde tu tanqueo del ${esc(fD(rp.last.fecha))}` : "Hasta hoy"} recorriste <b>${fmtN(rp.km)} km</b> en turnos: repón ≈ <b>${dec2(rp.gal)} gal</b>${rp.pesos ? ` (≈ ${money(Math.round(rp.pesos / 100) * 100)})` : ""}.</div>`;
   const nv = nivelAhora(cs.kmg);
   if (nv) rep = `<div class="repo" style="background:var(--elev)">En el tanque tienes ≈ <b>${rayTxt(Math.round(nv.rayas * 10) / 10)} de ${nv.ti.tot} rayas</b> · ${dec2(nv.gal)} gal${cs.kmg ? ` · te alcanza para ≈ <b>${fmtN(nv.gal * cs.kmg)} km</b>` : ""}.</div>` + rep;
-  setHTML($("hoy-gas-card"), `<div class="h2row"><h2>Gasolina</h2><button class="btn small" type="button" data-tanq>Tanqueé</button></div>
+  setHTML($("hoy-gas-card"), `<div class="h2row"><h2>Gasolina</h2><button class="ico btn small" type="button" data-tanq aria-label="Registrar tanqueo" title="Registrar tanqueo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
     <div class="stats">${st("Consumo", cs.kmg ? dec1(cs.kmg) + '<small style="font-size:13px"> km/gal</small>' : "—", cs.kmg ? esc(cs.corto) : `<button type="button" class="linkbtn" data-go-gas style="padding:0;font-size:12px">Pon los datos de tu carro</button>`)}
     ${st("Precio del galón", pr ? money(pr.precio) : "—", precioSub)}
     ${st("Gasolina por km", cs.porKm ? money(cs.porKm) : "—", "")}
@@ -1577,7 +1574,7 @@ function renderGas() {
       `<div class="repo" style="background:var(--elev)">Cada raya ≈ <b>${dec2(ti.gpr)} gal</b>${pr ? ` ≈ <b>${money(Math.round(ti.gpr * pr.precio / 100) * 100)}</b>` : ""}${cs.kmg ? ` ≈ <b>${fmtN(ti.gpr * cs.kmg)} km</b>` : ""} · tanque de ${dec1(ti.cap)} gal en ${ti.tot} rayas.` +
       (nv ? `<br>Ahora tienes ≈ <b>${rayTxt(Math.round(nv.rayas * 10) / 10)} de ${ti.tot} rayas</b>: ${dec2(nv.gal)} gal${pr ? ` (≈ ${money(Math.round(nv.gal * pr.precio / 100) * 100)})` : ""}${cs.kmg ? `, te alcanza para ≈ ${fmtN(nv.gal * cs.kmg)} km` : ""}.` : "") + `</div>`); }
   { const rp = porReponer(), d = desgRep(rp, false);
-    setHTML($("rep-card"), `<div class="h2row"><h2>Por reponer</h2><button class="btn small" type="button" data-tanq>Tanqueé</button></div>`
+    setHTML($("rep-card"), `<div class="h2row"><h2>Por reponer</h2><button class="ico btn small" type="button" data-tanq aria-label="Registrar tanqueo" title="Registrar tanqueo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>`
       + (d ? `${rp.last ? `<p class="hint">Desde el tanqueo del ${esc(fD(rp.last.fecha))}</p>` : ""}${d}` : `<p class="hint">Nada por reponer.</p>`)); }
   const ints = cs.ints.slice(-6).reverse();
   let trend = "";
@@ -1628,7 +1625,7 @@ function openTanq(t) {
 }
 function qRep(edit) { const el = $("q-rep"), rp = edit ? null : porReponer(), ok = rp && rp.pesos > 0;
   el.classList.toggle("hide", !ok); if (!ok) return;
-  el.innerHTML = `<span>Gastado desde el último tanqueo<small style="display:block;color:var(--muted,#6b6b70);font-size:12px">${rp.n} ${rp.n === 1 ? "turno" : "turnos"} · ${dec2(rp.gal)} gal${rp.deuda > 0 ? ` · incluye ${money(Math.round(rp.deuda / 100) * 100)} que no repusiste antes` : ""}</small></span><b>${money(Math.round(rp.pesos / 100) * 100)}</b>`; }
+  el.innerHTML = `<span>Gastado desde el último tanqueo<small style="display:block;color:var(--muted);font-size:12px">${rp.n} ${rp.n === 1 ? "turno" : "turnos"} · ${dec2(rp.gal)} gal${rp.deuda > 0 ? ` · incluye ${money(Math.round(rp.deuda / 100) * 100)} que no repusiste antes` : ""}</small></span><b>${money(Math.round(rp.pesos / 100) * 100)}</b>`; }
 function qGal() { const p = N($("q-pesos").value), pr = N($("q-precio").value); $("q-gal").innerHTML = p && pr ? `≈ <b>${dec2(p / pr)} galones</b>` : ""; }
 $("sh-tanq").addEventListener("input", e => { if (e.target.classList.contains("money") || e.target.id === "q-km") moneyFmtInput(e.target); qGal(); });
 $("q-de").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (!b || !TQ) return; TQ.de = b.dataset.v; setSeg("q-de", TQ.de); });
@@ -1855,7 +1852,6 @@ $("ep-undo").addEventListener("click", () => {
 });
 $("btn-gear").addEventListener("click", () => showView(view === "config" ? prevView : "config"));
 $("cfg-back").addEventListener("click", () => showView(prevView));
-$("top-sum").addEventListener("click", () => copyText(buildSummary(periodos()[0]), `Resumen de la semana (${MODOL[VEN()].toLowerCase()}) copiado. Pégaselo a Claude.`));
 // inscripción
 $("insc-list").addEventListener("input", e => { const k = e.target.dataset.k; if (k !== "t" && k !== "n") return;
   const card = e.target.closest("[data-insc]"), r = e.target.closest("[data-r]"); if (!card || !r) return; const id = card.dataset.insc;
@@ -1925,6 +1921,10 @@ $("salir").addEventListener("click", () => { const n = store ? store.pending() :
   askConfirm({title:"¿Cerrar sesión en este dispositivo?", text:n ? `Hay ${n} ${pl(n,"cambio","cambios")} sin subir: si cierras sesión ahora, se ${pl(n,"pierde","pierden")}.` : "Tus registros siguen en tu cuenta y se quitan de este dispositivo.",
     yesLabel:n ? "Cerrar y perderlos" : "Cerrar sesión", noLabel:"Cancelar", yes:() => window.Nube.salir()}); });
 
+// ---------- modo claro y oscuro: el logo cambia entre los dos ----------
+const rotTema = () => { const t = document.documentElement.dataset.theme === "dark" ? "Pasar a modo claro" : "Pasar a modo oscuro"; $("tema-btn").title = t; $("tema-btn").setAttribute("aria-label", t); };
+$("tema-btn").addEventListener("click", () => { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; window.ponerTema(t); try { localStorage.setItem("conduccion-tema", t); } catch (e) {} rotTema(); render(); });
+rotTema();
 render();
 initStore();
 })();

@@ -38,7 +38,7 @@ window.Nube = {
         if (!uid) { uid = u.uid; res({id:uid, base:envDoc(db.collection("usuarios").doc(uid).collection("conduccion").doc("datos"))}); } }); });
   },
   salir: async () => {
-    try { Object.keys(localStorage).filter(k => k.startsWith("conduccion-")).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+    try { Object.keys(localStorage).filter(k => k.startsWith("conduccion-") && k !== "conduccion-tema").forEach(k => localStorage.removeItem(k)); } catch (e) {}
     try { await db.terminate(); await db.clearPersistence(); } catch (e) {}
     await auth.signOut().catch(() => {}); location.reload(); }
 };
