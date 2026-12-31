@@ -1574,14 +1574,14 @@ function renderGasHoy() {
   const cs = consumo(), pr = precioEn(), t0 = today(), k = kmAgg(S.turnos.filter(t => inRange(t, monday(t0), t0))), rp = porReponer();
   const st = (kk, v, sub) => `<div class="stat"><div class="k">${kk}</div><div class="v">${v}</div>${sub ? `<div class="s">${sub}</div>` : ""}</div>`;
   const dp = pr && cs.precioAnt && cs.precioAnt !== pr.precio ? pr.precio - cs.precioAnt : 0;
-  const precioSub = !pr ? "Registra un tanqueo" : pr.ref ? "De referencia" : dp ? `${dp > 0 ? "Subió" : "Bajó"} ${money(Math.abs(dp))} vs. el anterior` : `Del ${esc(shortD(pr.fecha))}`;
+  const precioSub = !pr ? "Sin tanqueos" : pr.ref ? "De referencia" : dp ? `${dp > 0 ? "Subió" : "Bajó"} ${money(Math.abs(dp))} vs. el anterior` : `Del ${esc(shortD(pr.fecha))}`;
   let rep = ""; const desg = desgRep(rp, true);
   if (!rp.km && rp.deuda > 0 && rp.gal) rep = "";
   else if (rp.km && rp.gal && !desg) rep = `<div class="repo">${rp.last ? `Desde tu tanqueo del ${esc(fD(rp.last.fecha))}` : "Hasta hoy"} recorriste <b>${fmtN(rp.km)} km</b> en turnos: repón ≈ <b>${dec2(rp.gal)} gal</b>${rp.pesos ? ` (≈ ${money(Math.round(rp.pesos / 100) * 100)})` : ""}.</div>`;
   const nv = nivelAhora(cs.kmg);
   if (nv) rep = `<div class="repo" style="background:var(--elev)">En el tanque tienes ≈ <b>${rayTxt(Math.round(nv.rayas * 10) / 10)} de ${nv.ti.tot} rayas</b> · ${dec2(nv.gal)} gal${cs.kmg ? ` · te alcanza para ≈ <b>${fmtN(nv.gal * cs.kmg)} km</b>` : ""}.</div>` + rep;
-  setHTML($("hoy-gas-card"), `<div class="h2row"><h2>Gasolina</h2><button class="ico btn small" type="button" data-tanq aria-label="Registrar tanqueo" title="Registrar tanqueo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
-    <div class="stats">${st("Consumo", cs.kmg ? dec1(cs.kmg) + '<small style="font-size:13px"> km/gal</small>' : "—", cs.kmg ? esc(cs.corto) : `<button type="button" class="linkbtn" data-go-gas style="padding:0;font-size:12px">Pon los datos de tu carro</button>`)}
+  setHTML($("hoy-gas-card"), `<h2>Gasolina</h2>
+    <div class="stats">${st("Consumo", cs.kmg ? dec1(cs.kmg) + '<small style="font-size:13px"> km/gal</small>' : "—", cs.kmg ? esc(cs.corto) : "Faltan los datos del carro")}
     ${st("Precio del galón", pr ? money(pr.precio) : "—", precioSub)}
     ${st("Gasolina por km", cs.porKm ? money(cs.porKm) : "—", "")}
     ${st("Pago por km, semana", k.ingKm ? money(k.ingKm) : "—", k.km ? `${fmtN(k.km)} km` : "")}</div>${rep}${desg}`);
