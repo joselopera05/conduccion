@@ -1757,7 +1757,6 @@ document.addEventListener("click", e => {
   if (e.target.closest("[data-reg]")) { openTurno(null); return; }
   if (e.target.id === "exp-copy") { const p = periodos().find(x => x.k === "w4"); copyText(buildSummary(p), "Resumen de 4 semanas copiado. Pégaselo a Claude."); }
 });
-$("btn-reg").addEventListener("click", () => openTurno(null));
 $("btn-ini").addEventListener("click", () => { const r = C.enCurso;
   if (r && r.terminado) openTurno(null, {fecha:r.fecha, inicio:r.inicio, fin:r.fin, kmIni:N(r.kmIni), kmFin:N(r.kmFin), rayasIni:r.rayasIni, rayasFin:r.rayasFin});
   else openOdo(r ? "fin" : "ini"); });

@@ -954,12 +954,12 @@ body:is(.sin-sesion,.espera)>:is(.barra,#fab){display:none!important}
 /* ---- acciones rápidas de Hoy ---- */
 #hoy-act{display:grid;gap:10px}
 #run-box:empty{display:none}
-.qa{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.qa{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px}
 .qbtn{--qc:var(--green);border:0;border-radius:20px;background:var(--surface);box-shadow:var(--shadow);color:var(--ink);min-height:88px;padding:14px 8px;display:grid;place-items:center;transition:transform 120ms ease-out}
 .qbtn:active{transform:scale(.96)}
 .qbtn .qi{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--qc);color:#fff}
 .qbtn .qi svg{width:21px;height:21px;stroke-width:2.2}
-.qbtn.fin{--qc:var(--red)}.qbtn.plata{--qc:var(--green)}.qbtn.reg{--qc:var(--blue)}.qbtn.tnq{--qc:#FF8D28}
+.qbtn.fin{--qc:var(--red)}.qbtn.plata{--qc:var(--green)}.qbtn.tnq{--qc:#FF8D28}
 
 /* ---- cuadros: blancos, con punto de color ---- */
 .kpi{--kc:var(--accent);background:var(--surface)!important;min-width:0}

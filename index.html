@@ -10,10 +10,10 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#F2F2F7">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png?v=5">
-<link rel="apple-touch-icon" href="icon-180.png?v=5">
-<script src="tema.js?v=5"></script>
-<link rel="stylesheet" href="styles.css?v=5">
+<link rel="icon" href="icon-192.png?v=6">
+<link rel="apple-touch-icon" href="icon-180.png?v=6">
+<script src="tema.js?v=6"></script>
+<link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body class="espera sin-ia">
 <main id="login" class="card"><h1>Conducción</h1>
@@ -30,8 +30,8 @@
   <nav class="menu" role="tablist" aria-label="Secciones">
     <button type="button" role="tab" data-view="hoy" aria-selected="true">Hoy</button>
     <button type="button" role="tab" data-view="turnos" aria-selected="false">Turnos</button>
-    <button type="button" role="tab" data-view="analisis" aria-selected="false">Análisis</button>
     <button type="button" role="tab" data-view="gas" aria-selected="false">Gasolina</button>
+    <button type="button" role="tab" data-view="analisis" aria-selected="false">Análisis</button>
   </nav>
   <div class="barra-der">
     <button class="barra-ico" type="button" id="btn-metas" aria-pressed="false" aria-label="Metas, horarios y límite" title="Metas, horarios y límite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg></button>
@@ -52,7 +52,6 @@
         <div id="run-box"></div>
         <div class="qa">
           <button class="qbtn ini" type="button" id="btn-ini" aria-label="Iniciar turno"></button>
-          <button class="qbtn reg" type="button" id="btn-reg" aria-label="Registrar turno ya terminado" title="Registrar turno ya terminado"><span class="qi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></button>
           <button class="qbtn tnq" type="button" data-tanq aria-label="Registrar tanqueo" title="Registrar tanqueo"><span class="qi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 14 5v15M3 20h12M4 10h10"/><path d="M14 8h2.5a1.5 1.5 0 0 1 1.5 1.5V16a1.5 1.5 0 0 0 3 0V8.5L18.5 6"/></svg></span></button>
         </div>
         <div class="hlim hide" id="hoy-lim"><div class="hlim-h"><span id="hl-v"></span><span id="hl-t"></span></div><div class="hlim-b" id="hl-p" role="progressbar" aria-label="Horas de hoy frente a tu límite diario" aria-valuemin="0" aria-valuemax="100"><i id="hl-b"></i></div></div>
@@ -223,8 +222,8 @@
 <nav class="tabs-bottom" aria-label="Secciones">
   <button type="button" data-view="hoy" aria-selected="true" aria-label="Hoy"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span></button>
   <button type="button" data-view="turnos" aria-selected="false" aria-label="Turnos"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></span></button>
-  <button type="button" data-view="analisis" aria-selected="false" aria-label="Análisis"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></span></button>
   <button type="button" data-view="gas" aria-selected="false" aria-label="Gasolina"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 14 5v15M3 20h12M4 10h10"/><path d="M14 8h2.5a1.5 1.5 0 0 1 1.5 1.5V16a1.5 1.5 0 0 0 3 0V8.5L18.5 6"/></svg></span></button>
+  <button type="button" data-view="analisis" aria-selected="false" aria-label="Análisis"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></span></button>
   <button type="button" data-view="config" aria-selected="false" aria-label="Configuración"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></span></button>
 </nav>
 
@@ -435,8 +434,8 @@
 <script src="lib/firebase-app-compat.js"></script>
 <script src="lib/firebase-auth-compat.js"></script>
 <script src="lib/firebase-firestore-compat.js"></script>
-<script src="config.js?v=5"></script>
-<script src="nube.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="config.js?v=6"></script>
+<script src="nube.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
