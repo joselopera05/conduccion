@@ -1459,8 +1459,7 @@ function renderAcum() {
     <p class="acum-s" style="margin-top:8px">${gas > 0 ? `Libre: <b>${money(tot - gas)}</b> · ` : ""}Neta acumulada: ${money(A.ganado)}${A.retirado ? ` · retirado: ${money(A.retirado)}` : ""}</p>${acts}`;
   } else {
     h = `<div class="h2row"><h2>Acumulado</h2></div>
-    <div class="acum-v">${money(A.saldo)}</div><div class="acum-s">Ganancia neta de todos tus turnos: ${money(A.ganado)}${A.retirado ? ` · retirado: ${money(A.retirado)}` : ""}</div>
-    <div class="repo" style="background:var(--cielo)">¿Cuánto tienes hoy en efectivo, en el banco y en el saldo DiDi? Toca <b>Ajustar saldos</b> y desde ahí el dashboard lleva cada lugar.</div>${acts}`;
+    <div class="acum-v">${money(A.saldo)}</div>${A.retirado ? `<div class="acum-s">Neta: ${money(A.ganado)} · retirado: ${money(A.retirado)}</div>` : ""}${acts}`;
   }
   h += hist.length ? `<h3 class="sub-h">Retiros y movimientos</h3><div>${vis.map(row).join("")}</div>${hist.length > 3 ? `<button type="button" class="linkbtn" id="ret-all">${movAll ? "Ver menos" : `Ver todos (${hist.length})`}</button>` : ""}` : "";
   setHTML($("hoy-acum-card"), h);
