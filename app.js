@@ -39,7 +39,8 @@ const MODOL = {vacaciones:"Vacaciones", semestre:"Semestre"};
 const DOCS = [["licencia","Licencia de conducción"],["soat","SOAT"],["tecno","Revisión técnico-mecánica"],["seguro","Seguro"]];
 const REQ_DEF = ["Documento de identidad","Licencia de conducción vigente","SOAT vigente","Revisión técnico-mecánica vigente","Tarjeta de propiedad del vehículo","Foto de perfil","Cuenta para recibir pagos","Verificación de antecedentes"];
 const PALETA = ["#2B2F38","#F2A97A","#7CCBA8","#7FB2E8","#A797E0","#E99AB3","#CDB98F"];
-const defTopes = () => ({diarioOn:false, diario:"", semanalOn:false, semanal:""});
+const defTopes = () => ({diarioOn:false, diario:""});
+const normTopes = x => ({diarioOn:!!x.diarioOn && ND(x.diario) > 0, diario:x.diario ?? ""}); // un solo límite: horas por día
 const defMeta = () => ({tipo:"semana", monto:"", desde:"", hasta:""});
 const normMeta = x => ({tipo:["semana","mes","fecha"].includes(x.tipo) ? x.tipo : "semana", monto:x.monto ?? "", desde:x.desde || "", hasta:x.hasta || ""});
 const defModo = () => ({franjas:[], metaHoras:"", metaNeta:"", topes:defTopes(), meta:defMeta()});
@@ -55,7 +56,7 @@ function mergeConfig(d) {
   if (d.modo === "semestre" || d.modo === "vacaciones") c.modo = d.modo;
   if (Array.isArray(d.apps) && d.apps.length) c.apps = d.apps.filter(a => a && a.id).map(a => ({id:a.id, nombre:a.nombre || "App", color:a.color || "#A797E0", activa:a.activa !== false, com:N(a.com)}));
   ["vacaciones","semestre"].forEach(m => { const x = (d.modos || {})[m] || {}; c.modos[m] = {franjas:Array.isArray(x.franjas) ? x.franjas : [], metaHoras:x.metaHoras ?? "", metaNeta:x.metaNeta ?? "",
-    topes:Object.assign(defTopes(), x.topes || d.topes || {}),
+    topes:normTopes(x.topes || d.topes || {}),
     meta:normMeta(x.meta || d.meta || {monto:N(x.metaNeta) || ""})}; }); // los límites y la meta antiguos (iguales para las dos) pasan a cada época
   c.desgasteKm = d.desgasteKm ?? ""; c.docs = d.docs || {}; c.odo = Object.assign(c.odo, d.odo || {}); c.insc = d.insc || {};
   c.periodos = Array.isArray(d.periodos) ? d.periodos.filter(x => x && x.id && (x.modo === "vacaciones" || x.modo === "semestre")) : [];
@@ -260,16 +261,11 @@ function renderHoy() {
   const t0 = today(), wk = monday(t0), V = VEN(), TL = TV();
   const aH = agg(TL.filter(t => t.fecha === t0));
   const tW = TL.filter(t => monday(t.fecha) === wk), aW = agg(tW);
-  // los avisos de horas cuentan todo lo que condujiste, en cualquier época
-  const allH = agg(S.turnos.filter(t => t.fecha === t0)), allW = agg(S.turnos.filter(t => monday(t.fecha) === wk));
   $("hoy-kpis").innerHTML =
     kpi("Horas de hoy", hNum(aH.horas) + "<small>h</small>", aH.n ? `${aH.n} ${pl(aH.n,"turno","turnos")}` : "", "cielo", "sm") +
     kpi("Neta de hoy", money(aH.neta), aH.n ? "Ingreso " + money(aH.ing) : "", "menta", "sm") +
     kpi("Neta/hora", moneyOr(aW.nh), hrs(aW.horas) + " esta semana", "lavanda", "sm");
-  // avisos: los límites son los de la época en que estás hoy
-  const eHoy = epocaDe(t0), av = [], T = C.modos[eHoy].topes || {}, eL = MODOL[eHoy].toLowerCase();
-  if (T.diarioOn && ND(T.diario) > 0 && allH.horas > ND(T.diario)) av.push(["bad", "Superaste tu tope diario", `Llevas ${hrs(allH.horas)} hoy y tu tope en ${eL} es ${hrs(ND(T.diario))}.`]);
-  if (T.semanalOn && ND(T.semanal) > 0 && allW.horas > ND(T.semanal)) av.push(["bad", "Superaste tu tope semanal", `Llevas ${hrs(allW.horas)} esta semana y tu tope en ${eL} es ${hrs(ND(T.semanal))}.`]);
+  const av = [];
   if (muySeguidos()) av.push(["bad", "Descansa antes del próximo turno", "Terminaste muy cansado tus dos últimos turnos. No conduzcas con sueño."]);
   // tanque bajo: tanquear cuando quedan 2 o 3 rayas
   { const cs = consumo(), nv = nivelAhora(cs.kmg);
@@ -292,7 +288,7 @@ function renderHoy() {
   renderMeta();
   const hoyT = sortT(TL.filter(t => t.fecha === t0)).reverse();
   $("hoy-list").innerHTML = hoyT.length ? hoyT.map(turnoRow).join("") : `<div class="empty">${V === C.modo ? "Sin turnos hoy." : `Hoy no tienes turnos de ${MODOL[V].toLowerCase()}.`}</div>`;
-  renderRun(); renderCmp(); renderRinde(); renderAcum(); renderGasHoy(); renderIA();
+  renderRun(); renderLim(); renderCmp(); renderRinde(); renderAcum(); renderGasHoy(); renderIA();
 }
 function turnoRow(t) {
   const c = calc(t), e = EST[t.estado] || EST.bien, rp = c.km ? reponerDe(c.km, t.gasolina, t.fecha) : null, cub = tanqDe(t);
@@ -368,11 +364,9 @@ function renderMeta() {
   if (falta <= 0 || I.terminado) {}
   else if (!I.rate) h += `<div class="proj"><span class="ii"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg></span><div><div class="pk">Te faltan ${money(falta)}</div><div class="pv">${money(I.diaM)} <small>por día</small></div><p>${I.quedan} ${pl(I.quedan,"día","días")}. Con tus turnos se calculan las horas.</p></div></div>`;
   else {
-    const T = C.modos[I.e].topes || {}, wk = agg(S.turnos.filter(t => monday(t.fecha) === monday(today())));
+    const T = C.modos[I.e].topes || {};
     let w = "";
     if (T.diarioOn && ND(T.diario) > 0 && I.porDia > ND(T.diario)) w += ` Son más de tus ${hrs(ND(T.diario))} diarias: necesitarías más días o subir tu neta por hora.`;
-    if (T.semanalOn && ND(T.semanal) > 0) { const sem = I.m.tipo === "semana" ? wk.horas + I.h : I.porDia * 7;
-      if (sem > ND(T.semanal)) w += ` Eso es ${I.m.tipo === "semana" ? "llegar a" : "trabajar unas"} ${hrs(sem)} a la semana, más que tu límite de ${hrs(ND(T.semanal))}.`; }
     const dias = I.quedan === 1 ? "lo que queda de hoy" : `los ${I.quedan} días que quedan, contando hoy`;
     h += `<div class="proj"><span class="ii"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg></span><div><div class="pk">Te faltan ${money(falta)}</div><div class="pv">≈ ${hm(I.h)} <small></small></div>
       <p><b>${money(I.diaM)}</b> · ${hm(I.porDia)} por día · ${I.quedan} ${pl(I.quedan,"día","días")}${I.hoyN > 0 ? `<br>${I.hoyN >= I.diaM ? "Hoy ya cumpliste" : `Hoy: ${money(I.hoyN)}, faltan ${money(I.diaM - I.hoyN)}`}` : ""}${w ? `<span class="warn">${esc(w.trim())}</span>` : ""}</p></div></div>`;
@@ -449,7 +443,7 @@ function buildSummary(p) {
     L.push(`Gasolina: consumo ${cs.kmg ? dec1(cs.kmg) + " km/gal (" + cs.detalle + ")" : "sin datos"} · galón ${pr ? money(pr.precio) + " (" + fDL(pr.fecha) + ")" : "sin tanqueos"}.`);
     L.push(`Acumulado: ganado ${money(ac.ganado)} · retirado ${money(ac.retirado)} · disponible ${money(ac.saldo)}.`);
     const LG = lugares(); if (LG) L.push(`Dónde está la plata: efectivo ${money(LG.efectivo)} · banco ${money(LG.banco)} · saldo DiDi ${money(LG.didi)} · total ${money(lugTotal(LG))}.`); }
-  const T = M.topes || {}; if (T.diarioOn || T.semanalOn) L.push(`Límites de ${MODOL[V].toLowerCase()}: diario ${T.diarioOn && ND(T.diario) ? hrs(ND(T.diario)) : "apagado"} · semanal ${T.semanalOn && ND(T.semanal) ? hrs(ND(T.semanal)) : "apagado"}.`);
+  const T = M.topes || {}; if (T.diarioOn && ND(T.diario)) L.push(`Límite diario en ${MODOL[V].toLowerCase()}: ${hrs(ND(T.diario))}.`);
   L.push(""); L.push("TURNOS:");
   if (!list.length) L.push("- Sin turnos en este periodo.");
   list.forEach(t => { const c = calc(t);
@@ -538,7 +532,26 @@ function morph(el, html) {
   for (let i = 0; i < el.childNodes.length; i++) syncNode(el.childNodes[i], t.childNodes[i]);
 }
 const setVal = (id, v) => { const e = $(id); if (e !== document.activeElement && e.value !== v) e.value = v; };
-const setChk = (id, v) => { const e = $(id); if (e !== document.activeElement) e.checked = v; };
+
+// ---------- LÍMITE DIARIO ----------
+let limMueve = false;
+const limCol = p => p >= 1 ? "var(--red)" : p >= .8 ? "var(--orange)" : "var(--green)";
+function pintaLim() {
+  const e = $("cfg-lim"), v = Number(e.value);
+  $("lim-v").textContent = v ? hrs(v) : "Sin límite";
+  e.setAttribute("aria-valuetext", v ? hrs(v) + " por día" : "Sin límite");
+  e.style.setProperty("--p", v / 16); e.style.setProperty("--lc", v > 11 ? "var(--red)" : v > 8 ? "var(--orange)" : "var(--green)");
+}
+// barra de Hoy: suma todos los turnos del día, en cualquier época, y el turno en curso
+function renderLim() {
+  const r = C.enCurso, d = r ? r.fecha : today(), T = C.modos[epocaDe(d)].topes, max = T.diarioOn ? ND(T.diario) : 0;
+  $("hoy-lim").classList.toggle("hide", !max); if (!max) return;
+  const h = agg(S.turnos.filter(t => t.fecha === d)).horas + (!r ? 0 : r.terminado ? horasRango(r.inicio, r.fin) : runMins(r) / 60), p = h / max, m = Math.round((max - h) * 60);
+  $("hl-v").innerHTML = `<b>${hrs(h)}</b> de ${hrs(max)}`;
+  $("hl-t").textContent = m > 0 ? `${m === 1 || (m >= 60 && m < 120) ? "Te queda" : "Te quedan"} ${hm(m / 60)}` : m === 0 ? "Llegaste a tu límite. Descansa." : `Te pasaste ${hm(-m / 60)}. Descansa.`;
+  $("hl-b").style.width = Math.min(100, p * 100) + "%"; $("hl-b").style.background = limCol(p);
+  $("hl-p").setAttribute("aria-valuenow", String(Math.min(100, Math.round(p * 100)))); $("hoy-lim").classList.toggle("pasado", m <= 0);
+}
 
 // ---------- CONFIGURACIÓN ----------
 function renderConfig() {
@@ -570,9 +583,9 @@ function renderConfig() {
   setVal("cfg-mh", M.metaHoras === "" ? "" : String(M.metaHoras).replace(".", ","));
   setVal("cfg-mn", mVal(M.metaNeta));
   const TP = M.topes || defTopes();
-  $("lim-lb").textContent = "Límites de horas";
-  setChk("cfg-td-on", !!TP.diarioOn); setVal("cfg-td", TP.diario === "" ? "" : String(TP.diario).replace(".", ","));
-  setChk("cfg-ts-on", !!TP.semanalOn); setVal("cfg-ts", TP.semanal === "" ? "" : String(TP.semanal).replace(".", ","));
+  $("lim-lb").textContent = "Límite diario";
+  if (!limMueve) $("cfg-lim").value = TP.diarioOn ? Math.min(16, ND(TP.diario)) : 0;
+  pintaLim();
   setVal("cfg-des", mVal(C.desgasteKm));
 }
 
@@ -1229,7 +1242,7 @@ function renderRun() {
     ponIni(b, ISTOP, "Terminar turno", "fin"); }
   else { setHTML($("run-box"), ""); ponIni(b, IPLAY, "Iniciar turno", "ini"); }
 }
-setInterval(() => { if (C.enCurso && view === "hoy") renderRun(); }, 30000);
+setInterval(() => { if (C.enCurso && view === "hoy") { renderRun(); renderLim(); } }, 30000);
 let OD = null;
 function openOdo(modo) {
   OD = {modo};
@@ -1878,8 +1891,8 @@ $("cfg-apps").addEventListener("change", e => { const row = e.target.closest("[d
     if (k === "activa") n.activa = e.target.checked; else if (k === "com") n.com = Math.max(0, Math.min(100, ND(e.target.value))); else if (k === "nombre") n.nombre = e.target.value.trim() || a.nombre; else n[k] = e.target.value; return n; });
   if (k !== "color") e.target.blur(); saveConfig(); });
 $("cfg-app-add").addEventListener("click", () => { C.apps = C.apps.concat({id:rid("a"), nombre:"Nueva app", color:PALETA[C.apps.length % PALETA.length], activa:true, com:0}); saveConfig(); });
-const MODO_INP = ["cfg-mh","cfg-mn","cfg-td","cfg-ts","meta-monto"];
-$("cfg-modo").addEventListener("click", e => { const b = e.target.closest("[data-m]"); if (!b) return; cfgModo = b.dataset.m; $("cfg-fr").innerHTML = ""; MODO_INP.forEach(id => { delete $(id).dataset.sent; }); renderConfig(); });
+const MODO_INP = ["cfg-mh","cfg-mn","meta-monto"];
+$("cfg-modo").addEventListener("click", e => { const b = e.target.closest("[data-m]"); if (!b) return; if (document.activeElement) document.activeElement.blur(); cfgModo = b.dataset.m; $("cfg-fr").innerHTML = ""; MODO_INP.forEach(id => { delete $(id).dataset.sent; }); renderConfig(); });
 const setModo = fn => { const M = JSON.parse(JSON.stringify(C.modos[cfgModo])); fn(M); C.modos = Object.assign({}, C.modos, {[cfgModo]:M}); saveConfig(); };
 $("cfg-fr").addEventListener("change", e => { const r = e.target.closest("[data-fr]"); if (!r) return; setModo(M => { M.franjas[+r.dataset.fr][e.target.dataset.k] = e.target.value; }); });
 $("cfg-fr").addEventListener("click", e => { const b = e.target.closest("[data-k=del]"); if (!b) return; const i = +b.closest("[data-fr]").dataset.fr; setModo(M => M.franjas.splice(i, 1)); });
@@ -1896,17 +1909,17 @@ document.addEventListener("click", e => { if (e.target.closest("[data-go-metas]"
 $("cfg-mh").addEventListener("change", e => { const v = e.target.value.trim(); setModo(M => M.metaHoras = v === "" ? "" : ND(v)); });
 document.querySelectorAll("input.money").forEach(i => { if (!i.closest(".sheet")) i.addEventListener("input", () => moneyFmtInput(i)); });
 $("cfg-mn").addEventListener("change", e => { const v = e.target.value.trim(); setModo(M => M.metaNeta = v === "" ? "" : N(v)); });
-const topeCh = () => setModo(M => { M.topes = {diarioOn:$("cfg-td-on").checked, diario:$("cfg-td").value.trim() === "" ? "" : ND($("cfg-td").value), semanalOn:$("cfg-ts-on").checked, semanal:$("cfg-ts").value.trim() === "" ? "" : ND($("cfg-ts").value)}; });
-["cfg-td-on","cfg-td","cfg-ts-on","cfg-ts"].forEach(id => $(id).addEventListener("change", topeCh));
+// límite diario: barra que se arrastra; en 0 no hay límite
+$("cfg-lim").addEventListener("input", () => { limMueve = true; pintaLim(); });
+$("cfg-lim").addEventListener("change", () => { limMueve = false; const v = Number($("cfg-lim").value); setModo(M => { M.topes = {diarioOn:v > 0, diario:v > 0 ? v : ""}; }); });
 $("cfg-des").addEventListener("change", e => { C.desgasteKm = e.target.value.trim() === "" ? "" : N(e.target.value); saveConfig(); });
 let typeT = null; const onType = (id, fn) => $(id).addEventListener("input", () => { clearTimeout(typeT); const ep = cfgModo; typeT = setTimeout(() => { if (ep !== cfgModo) return; $(id).dataset.sent = $(id).value; fn(); }, 600); });
 // al salir del campo no se vuelve a guardar un valor que ya se guardó mientras escribías
-["cfg-mh","cfg-mn","cfg-td","cfg-ts","cfg-des","meta-monto"].forEach(id => { const el = $(id);
+["cfg-mh","cfg-mn","cfg-des","meta-monto"].forEach(id => { const el = $(id);
   el.addEventListener("change", ev => { if (el.dataset.sent === el.value) ev.stopImmediatePropagation(); else el.dataset.sent = el.value; }, true); });
 onType("cfg-mh", () => { const v = $("cfg-mh").value.trim(); setModo(M => M.metaHoras = v === "" ? "" : ND(v)); });
 onType("meta-monto", () => setMeta({monto:$("meta-monto").value.trim() === "" ? "" : N($("meta-monto").value)}));
 onType("cfg-mn", () => { const v = $("cfg-mn").value.trim(); setModo(M => M.metaNeta = v === "" ? "" : N(v)); });
-onType("cfg-td", topeCh); onType("cfg-ts", topeCh);
 onType("cfg-des", () => { C.desgasteKm = $("cfg-des").value.trim() === "" ? "" : N($("cfg-des").value); saveConfig(); });
 // al salir de un campo se muestra el valor vigente (por si otro dispositivo lo cambió mientras escribías)
 ["view-config","view-metas","view-insc"].forEach(v => $(v).addEventListener("focusout", () => setTimeout(() => { if (!editing($(v))) { renderConfig(); renderInsc(); } }, 0)));
