@@ -10,10 +10,10 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#F2F2F7">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png?v=11">
-<link rel="apple-touch-icon" href="icon-180.png?v=11">
-<script src="tema.js?v=11"></script>
-<link rel="stylesheet" href="styles.css?v=11">
+<link rel="icon" href="icon-192.png?v=12">
+<link rel="apple-touch-icon" href="icon-180.png?v=12">
+<script src="tema.js?v=12"></script>
+<link rel="stylesheet" href="styles.css?v=12">
 </head>
 <body class="espera sin-ia">
 <main id="login" class="card"><h1>Conducción</h1>
@@ -203,18 +203,6 @@
         <p class="hint">Color, nombre y comisión que se resta del ingreso. Deja la comisión en 0 si lo que te muestra la app ya es lo que recibes. Desactiva una app para que no aparezca al registrar turnos.</p>
         <div id="cfg-apps" style="margin-top:6px"></div>
       </div>
-      <div class="card">
-        <h2>Desgaste del vehículo</h2>
-        <p class="hint">Pesos por kilómetro. Se resta solo en los turnos donde anotes kilómetros. Si lo dejas vacío, no se resta nada.</p>
-        <div class="fld"><label for="cfg-des">Desgaste por km</label><input class="inp money" id="cfg-des" inputmode="numeric" placeholder="Sin desgaste"></div>
-      </div>
-      <details class="card pay" id="per-card"><summary>Fechas de tus épocas</summary>
-        <p class="hint">Con fechas, la época cambia sola.</p>
-        <div id="per-list"></div>
-        <div class="actions"><button class="btn ghost small" type="button" data-per-add="semestre">+ Semestre</button><button class="btn ghost small" type="button" data-per-add="vacaciones">+ Vacaciones</button></div>
-        <p class="err" id="per-err" role="alert"></p>
-        <div class="actions" id="per-save-w"><button class="btn" type="button" id="per-save">Guardar fechas</button></div>
-      </details>
       <div class="card">
         <h2>Tus datos</h2>
         <p class="hint" id="cfg-datos"></p>
@@ -423,8 +411,8 @@
 <script src="lib/firebase-app-compat.js"></script>
 <script src="lib/firebase-auth-compat.js"></script>
 <script src="lib/firebase-firestore-compat.js"></script>
-<script src="config.js?v=11"></script>
-<script src="nube.js?v=11"></script>
-<script src="app.js?v=11"></script>
+<script src="config.js?v=12"></script>
+<script src="nube.js?v=12"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>

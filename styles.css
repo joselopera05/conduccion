@@ -388,12 +388,6 @@ body[data-ventana="semestre"]{--ep-bg:var(--lavanda);--ep-ink:var(--indigo-ink);
 .linkbtn{border:0;background:none;color:var(--accent);font-weight:600;font-size:14px;padding:10px 0 0;text-decoration:underline;text-underline-offset:3px}
 @media (max-width:460px){#t-rango .g2{grid-template-columns:1fr}}
 table.pvr .best{color:var(--ok-ink);font-weight:700}
-.per-row{border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-top:10px;display:grid;grid-template-columns:minmax(0,1fr) 36px;gap:8px;align-items:center}
-.per-row .seg{margin-top:0}
-.per-row .seg button{padding:7px 4px;font-size:13.5px}
-.per-dates{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;font-size:13.5px;color:var(--muted)}
-.per-row.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
-.per-row .hoy{grid-column:1/-1;font-size:12px;font-weight:700;color:var(--ok-ink)}
 .ep-estado{margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--accent-soft);font-size:14px;line-height:1.45}
 .ep-blk{margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
 /* ---------- botón "Estoy en" ---------- */
@@ -529,8 +523,6 @@ input[type=checkbox]{accent-color:var(--green)}
 .ep-opt b svg{width:20px;height:20px;color:var(--ep)}
 .ep-opt[data-ep="vacaciones"]{--ep:var(--mint-ink)} .ep-opt[data-ep="semestre"]{--ep:var(--indigo-ink)}
 .ep-opt[aria-pressed="true"]{background:var(--k-sel)!important;box-shadow:0 0 0 2px var(--ep),var(--shadow)!important}
-.per-row{border:0!important;background:var(--elev);border-radius:14px!important}
-.per-row.on{background:var(--k-sel);box-shadow:0 0 0 2px var(--accent),var(--shadow)!important}
 .acard::before{height:4px!important}
 .acard h3{font-size:17px;line-height:22px}
 .acard .big{color:var(--ink)}
@@ -667,7 +659,7 @@ th,td{border-bottom:.5px solid var(--line)!important}
 @keyframes viewIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.chart-box svg .bar,.week .b{transform:none!important}.chart-box svg .ln{stroke-dashoffset:0!important}}
 @media (prefers-reduced-transparency:reduce){nav.tabs-bottom,#toast,#tip{background:var(--surface)!important;color:var(--ink)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
-@media (prefers-contrast:more){.card,.acard,.row,.kpi,.inp,.ep-opt,.per-row{box-shadow:0 0 0 1px var(--tert)!important}}
+@media (prefers-contrast:more){.card,.acard,.row,.kpi,.inp,.ep-opt{box-shadow:0 0 0 1px var(--tert)!important}}
 /* Encabezado en computador, como en Finanzas: título a la izquierda, "Estoy en" arriba a la derecha, pestañas abajo con las acciones al lado */
 /* tarjeta "Te faltan": icono junto al rótulo y el texto a todo el ancho */
 #hoy-meta-card .proj{display:grid!important;grid-template-columns:auto minmax(0,1fr);column-gap:12px;row-gap:0;align-items:center}

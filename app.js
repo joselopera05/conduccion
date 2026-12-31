@@ -48,7 +48,7 @@ const defConfig = () => ({
   modo:"vacaciones",
   apps:[{id:"uber",nombre:"Uber",color:"#2B2F38",activa:true,com:0},{id:"didi",nombre:"DiDi",color:"#F2A97A",activa:true,com:0},{id:"indrive",nombre:"InDrive",color:"#7CCBA8",activa:true,com:0}],
   modos:{vacaciones:defModo(), semestre:defModo()},
-  desgasteKm:"", docs:{}, odo:{km:"", fecha:""}, insc:{}, epocas:[], periodos:[], meta:defMeta(),
+  docs:{}, odo:{km:"", fecha:""}, insc:{}, epocas:[], meta:defMeta(),
   carro:{marca:"", modelo:"", anio:"", kmgIA:"", kmgMin:"", kmgMax:"", kmgNota:"", kmgKey:"", tanqueIA:"", tanqueGal:"", rayasTotal:"", precioRef:"", kmgRef:"", kmgUsar:"", kmgRech:""}, enCurso:null, caja:null
 });
 function mergeConfig(d) {
@@ -58,8 +58,7 @@ function mergeConfig(d) {
   ["vacaciones","semestre"].forEach(m => { const x = (d.modos || {})[m] || {}; c.modos[m] = {franjas:Array.isArray(x.franjas) ? x.franjas : [], metaHoras:x.metaHoras ?? "", metaNeta:x.metaNeta ?? "",
     topes:normTopes(x.topes || d.topes || {}),
     meta:normMeta(x.meta || d.meta || {monto:N(x.metaNeta) || ""})}; }); // los límites y la meta antiguos (iguales para las dos) pasan a cada época
-  c.desgasteKm = d.desgasteKm ?? ""; c.docs = d.docs || {}; c.odo = Object.assign(c.odo, d.odo || {}); c.insc = d.insc || {};
-  c.periodos = Array.isArray(d.periodos) ? d.periodos.filter(x => x && x.id && (x.modo === "vacaciones" || x.modo === "semestre")) : [];
+  c.docs = d.docs || {}; c.odo = Object.assign(c.odo, d.odo || {}); c.insc = d.insc || {};
   c.epocas = Array.isArray(d.epocas) ? d.epocas.filter(e => e && (e.modo === "vacaciones" || e.modo === "semestre") && e.desde) : [];
   c.meta = normMeta(d.meta || {}); // meta única de antes: ya no se edita, cada época tiene la suya
   c.carro = Object.assign(c.carro, d.carro && typeof d.carro === "object" ? d.carro : {});
@@ -89,29 +88,10 @@ const TV = () => S.turnos.filter(t => epTurno(t) === VEN());
 const histEp = () => (C.epocas || []).slice().sort((a, b) => a.desde < b.desde ? -1 : a.desde > b.desde ? 1 : 0);
 const realEp = h => h.filter(e => e.desde > "2001");
 const otraEp = m => m === "vacaciones" ? "semestre" : "vacaciones";
-const perOk = x => x.desde && x.hasta && x.desde <= x.hasta;
-const perSort = arr => arr.filter(perOk).sort((a, b) => a.desde < b.desde ? -1 : a.desde > b.desde ? 1 : 0);
-// período del calendario que cubre una fecha (si se cruzan, gana el que empieza después)
-function periodoDe(fecha, per) { let p = null; perSort(per || C.periodos || []).forEach(x => { if (x.desde <= fecha && fecha <= x.hasta) p = x; }); return p; }
-// línea de tiempo: cambios rápidos + inicio y fin de cada período (al terminar uno sigue la época contraria)
-function eventosEp(per) { const ev = histEp().map(e => ({d:e.desde, m:e.modo, k:"rapido"}));
-  perSort(per || C.periodos || []).forEach(x => { ev.push({d:x.desde, m:x.modo, k:"inicio", x}); ev.push({d:addD(x.hasta, 1), m:otraEp(x.modo), k:"fin", x}); });
-  return ev.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : (a.k === "rapido") - (b.k === "rapido")); } // el mismo día manda el cambio hecho a mano
-function epocaDe(fecha, per) {
-  const p = periodoDe(fecha, per); if (p) return p.modo;
-  let m = null; eventosEp(per).forEach(e => { if (e.d <= fecha) m = e.m; }); if (m) return m;
-  const first = perSort(per || C.periodos || [])[0]; if (first) return otraEp(first.modo);
-  return C.modo;
-}
-const hayCalendario = () => (C.epocas || []).length > 0 || perSort(C.periodos || []).length > 0;
-function motivoActual() {
-  const t0 = today(), p = periodoDe(t0);
-  if (p) return {txt:`según tus fechas, del ${fDL(p.desde)} al ${fDL(p.hasta)}`, p};
-  const e = eventosEp().filter(x => x.d <= t0).pop();
-  if (!e || e.d < "2001") return {txt:""};
-  return {txt:e.k === "fin" ? `desde el ${fDL(e.d)}, cuando terminó tu ${MODOL[e.x.modo].toLowerCase()}` : `desde el ${fDL(e.d)}`};
-}
-function desdeActual() { const e = eventosEp().filter(x => x.d <= today()).pop(); return e && e.d > "2001" ? e.d : null; }
+// época de una fecha: la del último cambio hecho hasta ese día
+function epocaDe(fecha) { const e = histEp().filter(x => x.desde <= fecha).pop(); return e ? e.modo : C.modo; }
+const hayCalendario = () => (C.epocas || []).length > 0;
+function desdeActual() { const e = realEp(histEp()).filter(x => x.desde <= today()).pop(); return e ? e.desde : null; }
 
 // ---------- cálculos ----------
 function calc(t) {
@@ -432,10 +412,10 @@ function buildSummary(p) {
   const V = VEN(), L = [], list = sortT(TV().filter(t => inRange(t, p.a, p.b))), a = agg(list), M = C.modos[V];
   L.push(`CONDUCCIÓN · ${MODOL[V].toUpperCase()} · ${p.lb} · del ${fDL(p.a)} al ${fDL(p.b)}`);
   L.push(`Época actual: ${MODOL[C.modo]}${desdeActual() ? " desde el " + fDL(desdeActual()) : ""}. Este resumen incluye solo los turnos de ${MODOL[V].toLowerCase()}. Montos en pesos colombianos.`);
-  L.push(`Cálculo: neta = ingreso que muestran las apps − comisiones configuradas − gasolina − otros gastos − desgaste por km (${N(C.desgasteKm) ? money(N(C.desgasteKm)) + " por km" : "sin desgaste configurado"}).`);
+  L.push(`Cálculo: neta = ingreso que muestran las apps − comisiones configuradas − gasolina − otros gastos.`);
   L.push("");
   L.push(`TOTALES: ${a.n} ${pl(a.n,"turno","turnos")}, ${hrs(a.horas)}, ${a.dias.size} ${pl(a.dias.size,"día conducido","días conducidos")}, ${a.viajes} viajes.`);
-  L.push(`Ingreso ${money(a.ing)} · comisiones ${money(a.com)} · gasolina ${money(a.gas)} · otros ${money(a.otros)} · desgaste ${money(a.des)}.`);
+  L.push(`Ingreso ${money(a.ing)} · comisiones ${money(a.com)} · gasolina ${money(a.gas)} · otros ${money(a.otros)}${a.des ? ` · desgaste ${money(a.des)}` : ""}.`);
   L.push(`Ganancia neta ${money(a.neta)} · neta por hora ${moneyOr(a.nh)}.`);
   L.push(metaTexto());
   { const k = kmAgg(list), cs = consumo(), pr = precioEn(), ac = acumulado();
@@ -555,7 +535,6 @@ function renderLim() {
 
 // ---------- CONFIGURACIÓN ----------
 function renderConfig() {
-  renderPer();
   const el = $("view-config");
   if (!cfgModo) cfgModo = C.modo;
   const D = mode === "db" ? "Se guardan en tu cuenta de Firebase, la misma de Finanzas. Los ves en cualquier dispositivo donde inicies sesión." : "Conectando con tu cuenta…";
@@ -587,7 +566,6 @@ function renderConfig() {
   $("lim-lb").textContent = "Límite diario";
   if (!limMueve) $("cfg-lim").value = TP.diarioOn ? Math.min(16, ND(TP.diario)) : 0;
   pintaLim();
-  setVal("cfg-des", mVal(C.desgasteKm));
 }
 
 // ---------- render general ----------
@@ -597,8 +575,7 @@ function renderVentana() {
   const V = VEN(), ver = V !== C.modo; document.body.dataset.ventana = V;
   const b = $("ep-btn"); b.classList.toggle("ver", ver);
   $("ep-ico").innerHTML = EPI[V];
-  const mo = motivoActual(), por = mo.p ? ` Hasta el ${fDL(mo.p.hasta)}, según tus fechas.` : "";
-  b.title = ver ? `Estás viendo ${MODOL[V]}. Toca para volver a ${MODOL[C.modo]}` : `Estoy en ${MODOL[V]}.${por} Toca para cambiar la época o sus fechas`; b.setAttribute("aria-label", b.title);
+  b.title = ver ? `Estás viendo ${MODOL[V]}. Toca para volver a ${MODOL[C.modo]}` : `Estoy en ${MODOL[V]}. Toca para cambiar de época`; b.setAttribute("aria-label", b.title);
   $("ep-sub").classList.toggle("hide", !ver); $("ep-sub").textContent = ver ? `Solo estás viendo ${MODOL[V].toLowerCase()}. Tu época actual es ${MODOL[C.modo].toLowerCase()}.` : "";
 }
 function render() {
@@ -943,7 +920,7 @@ function draft() {
     gasolina:N($("t-gas").value), otros:N($("t-otros").value), gastos:(F.gastos || []).filter(g => N(g.v) > 0).map(g => Object.assign({c:(g.c || "").trim() || "Otro", v:N(g.v)}, g.de ? {de:g.de} : {})), km:N($("t-km").value), kmIni:N($("t-kmi").value), kmFin:N($("t-kmf").value), rayasIni:rayVal($("t-rayi").value), rayasFin:rayVal($("t-rayf").value), reparto:{efectivo:N($("t-ef").value), banco:N($("t-bk").value)}, otrosDe:F.otrosDe || "efectivo", gasAuto:!F.gasManual && N($("t-gas").value) > 0, estado:F.estado,
     apps:C.apps.map(a => a.id).concat(Object.keys(old)).filter((id, i, arr) => arr.indexOf(id) === i && F.sel.includes(id)).map(id => { const v = F.vals[id] || {};
       return {app:id, ingreso:N(v.ingreso), viajes:N(v.viajes), pct:old[id] && old[id].pct != null ? ND(old[id].pct) : ND((appById(id) || {}).com)}; }),
-    desKm:F.t && F.t.desKm != null ? N(F.t.desKm) : N(C.desgasteKm),
+    desKm:F.t && F.t.desKm != null ? N(F.t.desKm) : 0,
     modo:F.modo, creado:F.t ? F.t.creado || Date.now() : Date.now()};
 }
 $("t-apps").addEventListener("click", e => { const b = e.target.closest("[data-tapp]"); if (!b) return; readAppVals();
@@ -1779,70 +1756,27 @@ $("ep-btn").addEventListener("click", () => {
 $("btn-metas").addEventListener("click", () => showView(view === "metas" ? prevView : "metas"));
 $("metas-back").addEventListener("click", () => showView(prevView));
 // ---------- cambio de época ----------
-let PER = null;
-// fechas de las épocas (en Configuración): PER es la copia que se edita, PER0 lo que había al empezar
-let PER0 = "";
-const perDirty = () => PER && JSON.stringify(PER) !== PER0;
 function openEpoca() { renderEpoca(); openSheet("sh-epoca"); }
-function renderPer() {
-  if (!perDirty()) { PER0 = JSON.stringify(C.periodos || []); PER = JSON.parse(PER0); }
-  const t0 = today(), act = periodoDe(t0, PER);
-  morph($("per-list"), PER.length ? PER.map(x => `<div class="per-row ${act === x ? "on" : ""}" data-per="${esc(x.id)}">
-      <div class="seg"><button type="button" data-pm="semestre" aria-pressed="${x.modo === "semestre"}">Semestre</button><button type="button" data-pm="vacaciones" aria-pressed="${x.modo === "vacaciones"}">Vacaciones</button></div>
-      <button class="xb" type="button" data-per-del aria-label="Quitar período">×</button>
-      <div class="per-dates"><input class="inp sm" type="date" data-k="desde" value="${esc(x.desde)}" aria-label="Desde"><span>al</span><input class="inp sm" type="date" data-k="hasta" value="${esc(x.hasta)}" aria-label="Hasta"></div>
-      ${act === x ? '<span class="hoy">Hoy estás en este período</span>' : ""}</div>`).join("") : '<p class="hint">Aún no tienes fechas. Agrega tu semestre o tus vacaciones.</p>');
-  $("per-save-w").classList.toggle("hide", !perDirty());
-}
 function renderEpoca() {
-  const mo = motivoActual();
-  $("ep-estado").innerHTML = `Hoy estás en <b>${MODOL[C.modo].toLowerCase()}</b>${mo.txt ? " " + esc(mo.txt) : ""}.`;
+  const de = desdeActual();
+  $("ep-estado").innerHTML = `Hoy estás en <b>${MODOL[C.modo].toLowerCase()}</b>${de ? " desde el " + esc(fDL(de)) : ""}.`;
   document.querySelectorAll("#ep-opts [data-ep]").forEach(b => { const on = b.dataset.ep === C.modo; b.setAttribute("aria-pressed", String(on)); b.querySelector(".act").textContent = on ? "Época actual" : ""; });
 }
-function perValid(arr) {
-  for (const x of arr) { if (!x.desde || !x.hasta) return "Completa las dos fechas de cada período."; if (x.desde > x.hasta) return "En un período, la fecha de inicio va antes que la de fin."; }
-  const s2 = perSort(arr); for (let i = 1; i < s2.length; i++) if (s2[i].desde <= s2[i - 1].hasta) return `Se cruzan dos períodos: ${fDL(s2[i - 1].desde)}–${fDL(s2[i - 1].hasta)} y ${fDL(s2[i].desde)}–${fDL(s2[i].hasta)}.`;
-  return "";
-}
-["click","change"].forEach(ev => $("per-list").addEventListener(ev, () => { $("per-err").textContent = ""; }));
-$("per-list").addEventListener("click", e => { const row = e.target.closest("[data-per]"); if (!row) return; const x = PER.find(y => y.id === row.dataset.per); if (!x) return;
-  const b = e.target.closest("[data-pm]"); if (b) { x.modo = b.dataset.pm; renderPer(); return; }
-  if (e.target.closest("[data-per-del]")) { PER = PER.filter(y => y !== x); renderPer(); } });
-$("per-list").addEventListener("change", e => { const row = e.target.closest("[data-per]"), k = e.target.dataset.k; if (!row || !k) return; const x = PER.find(y => y.id === row.dataset.per); if (x) { x[k] = e.target.value; renderPer(); } });
-document.querySelectorAll("[data-per-add]").forEach(b => b.addEventListener("click", () => {
-  const last = perSort(PER).pop(), desde = last ? addD(last.hasta, 1) : today();
-  PER.push({id:rid("p"), modo:b.dataset.perAdd, desde, hasta:addD(desde, b.dataset.perAdd === "semestre" ? 125 : 55)}); $("per-err").textContent = ""; renderPer(); }));
-$("per-save").addEventListener("click", () => {
-  const msg = perValid(PER); if (msg) { $("per-err").textContent = msg; return; }
-  $("per-err").textContent = "";
-  const prev = {per:JSON.parse(JSON.stringify(C.periodos || [])), modo:C.modo};
-  // los turnos que caen dentro de un período quedan en la época de ese período
-  const moved = S.turnos.filter(t => { const p = periodoDe(t.fecha, PER); return p && epTurno(t) !== p.modo; });
-  C.periodos = JSON.parse(JSON.stringify(PER)); C.modo = epocaDe(today()); ventanaSel = null; cfgModo = C.modo;
-  moved.forEach(t => store && store.save("turnos", Object.assign({}, t, {modo:periodoDe(t.fecha).modo})));
-  PER = null; saveConfig(); showView(view);
-  undoToast(`Fechas guardadas. Estás en ${MODOL[C.modo].toLowerCase()}` + (moved.length ? ` · ${moved.length} ${pl(moved.length,"turno cambió","turnos cambiaron")} de época.` : "."),
-    () => { C.periodos = prev.per; C.modo = prev.modo; C.modo = hayCalendario() ? epocaDe(today()) : prev.modo; moved.forEach(t => store && store.save("turnos", t)); PER = null; saveConfig(); showView(view); toast("Cambio de fechas deshecho."); });
-});
 // cambio a mano: vale desde hoy y no toca los turnos ya registrados
 function applyEpoca(sel) {
   const desde = today();
-  const prev = {modo:C.modo, epocas:JSON.parse(JSON.stringify(C.epocas || [])), per:JSON.parse(JSON.stringify(C.periodos || []))};
-  // si el cambio cae dentro de un período de la otra época, ese período termina el día anterior
-  C.periodos = (C.periodos || []).map(x => Object.assign({}, x)).filter(x => {
-    if (!perOk(x) || x.modo === sel || !(x.desde <= desde && desde <= x.hasta)) return true;
-    if (x.desde < desde) { x.hasta = addD(desde, -1); return true; } return false; });
+  const prev = {modo:C.modo, epocas:JSON.parse(JSON.stringify(C.epocas || []))};
   let h = histEp(); if (!h.length) h = [{modo:C.modo, desde:"2000-01-01"}];
   h = h.filter(e => e.desde < desde); h.push({modo:sel, desde});
   C.epocas = h; C.modo = epocaDe(today()); ventanaSel = null; cfgModo = C.modo;
   saveConfig();
-  return () => { C.modo = prev.modo; C.epocas = prev.epocas; C.periodos = prev.per; ventanaSel = null; cfgModo = C.modo; saveConfig(); };
+  return () => { C.modo = prev.modo; C.epocas = prev.epocas; ventanaSel = null; cfgModo = C.modo; saveConfig(); };
 }
 $("ep-opts").addEventListener("click", e => { const b = e.target.closest("[data-ep]"); if (!b) return;
   doneSheet("sh-epoca"); if (b.dataset.ep === C.modo) return;
-  const antes = JSON.stringify(C.periodos || []), undo = applyEpoca(b.dataset.ep), fechas = antes !== JSON.stringify(C.periodos || []);
+  const undo = applyEpoca(b.dataset.ep);
   showView(AUX.includes(view) ? prevView : view);
-  undoToast(`Ahora estás en ${MODOL[C.modo].toLowerCase()}.${fechas ? " Tus fechas se ajustaron." : ""}`, () => { undo(); showView(view); toast("Cambio de época deshecho."); });
+  undoToast(`Ahora estás en ${MODOL[C.modo].toLowerCase()}.`, () => { undo(); showView(view); toast("Cambio de época deshecho."); });
 });
 $("btn-gear").addEventListener("click", () => showView(view === "config" ? prevView : "config"));
 $("cfg-back").addEventListener("click", () => showView(prevView));
@@ -1889,15 +1823,13 @@ $("cfg-mn").addEventListener("change", e => { const v = e.target.value.trim(); s
 // límite diario: barra que se arrastra; en 0 no hay límite
 $("cfg-lim").addEventListener("input", () => { limMueve = true; pintaLim(); });
 $("cfg-lim").addEventListener("change", () => { limMueve = false; const v = Number($("cfg-lim").value); setModo(M => { M.topes = {diarioOn:v > 0, diario:v > 0 ? v : ""}; }); });
-$("cfg-des").addEventListener("change", e => { C.desgasteKm = e.target.value.trim() === "" ? "" : N(e.target.value); saveConfig(); });
 let typeT = null; const onType = (id, fn) => $(id).addEventListener("input", () => { clearTimeout(typeT); const ep = cfgModo; typeT = setTimeout(() => { if (ep !== cfgModo) return; $(id).dataset.sent = $(id).value; fn(); }, 600); });
 // al salir del campo no se vuelve a guardar un valor que ya se guardó mientras escribías
-["cfg-mh","cfg-mn","cfg-des","meta-monto"].forEach(id => { const el = $(id);
+["cfg-mh","cfg-mn","meta-monto"].forEach(id => { const el = $(id);
   el.addEventListener("change", ev => { if (el.dataset.sent === el.value) ev.stopImmediatePropagation(); else el.dataset.sent = el.value; }, true); });
 onType("cfg-mh", () => { const v = $("cfg-mh").value.trim(); setModo(M => M.metaHoras = v === "" ? "" : ND(v)); });
 onType("meta-monto", () => setMeta({monto:$("meta-monto").value.trim() === "" ? "" : N($("meta-monto").value)}));
 onType("cfg-mn", () => { const v = $("cfg-mn").value.trim(); setModo(M => M.metaNeta = v === "" ? "" : N(v)); });
-onType("cfg-des", () => { C.desgasteKm = $("cfg-des").value.trim() === "" ? "" : N($("cfg-des").value); saveConfig(); });
 // al salir de un campo se muestra el valor vigente (por si otro dispositivo lo cambió mientras escribías)
 ["view-config","view-metas","view-insc"].forEach(v => $(v).addEventListener("focusout", () => setTimeout(() => { if (!editing($(v))) { renderConfig(); renderInsc(); } }, 0)));
 
