@@ -678,14 +678,20 @@ async function initStore() {
   const savePend = () => { try { const d = dirty(); if (d.length) { const v = {}, t = {}; d.forEach(k => { v[k] = gp(C, k); t[k] = cfgTs[k]; }); localStorage.setItem(CK, JSON.stringify({v, ts:t})); } else localStorage.removeItem(CK); } catch(e) {} };
 
   const pending = () => queued() + dirty().length;
-  let syncShowT = null;
+  // nubecita junto al logo: "ok" solo si no falta nada por subir y hay conexión con la cuenta
+  let vivo = false, sinLeer = false;
+  const porSubir = () => Q.all().length + dirty().length; // incluye lo borrado que aún se puede deshacer
+  function nubeEst() {
+    const n = porSubir(), c = `${n} ${pl(n,"cambio","cambios")}`, off = navigator.onLine === false;
+    if (sinLeer) return ["mal", n, "No se pudieron leer tus datos."];
+    if (n && (failing || off)) return ["mal", n, `${c} sin subir. ${pl(n,"Está","Están")} en este dispositivo y se ${pl(n,"sube solo","suben solos")} al volver la conexión.`];
+    if (n) return ["sube", 0, `Guardando ${c}…`];
+    if (off) return ["con", 0, "Sin conexión. No tienes cambios por subir."];
+    return vivo ? ["ok", 0, "Todo guardado en tu cuenta."] : ["con", 0, "Conectando con tu cuenta…"];
+  }
   function updateSync() {
-    const n = pending(), el = $("sync-pill");
-    if (!n) { clearTimeout(syncShowT); syncShowT = null; el.classList.add("hide"); return; }
-    el.textContent = `${n} ${pl(n,"cambio sin subir","cambios sin subir")}`;
-    el.classList.toggle("bad", failing); el.classList.toggle("mid", !failing);
-    if (failing) el.classList.remove("hide");
-    else if (el.classList.contains("hide") && !syncShowT) syncShowT = setTimeout(() => { syncShowT = null; if (pending()) el.classList.remove("hide"); }, 1500);
+    const [e, n, t] = nubeEst(), b = $("nube-btn");
+    b.dataset.e = e; b.title = t; b.setAttribute("aria-label", t); $("nube-n").textContent = n || "";
   }
   const setFail = e => { failing = true; failQuota = !!(e && e.code === "quota_exceeded"); const n = pending();
     note((failQuota ? "Se llenó el espacio de datos de tu cuenta." : "No se pudo subir a tu cuenta (sin conexión o error del servidor).") +
@@ -741,9 +747,11 @@ async function initStore() {
 
   COLS.forEach(c => { refs[c] = base.collection(c);
     refs[c].onSnapshot(s => { raw[c] = s.docs.map(d => Object.assign({}, d.data(), {id:d.id})); overlay(c); clear(s); updateSync(); render(); },
-      e => { clearTimeout(timer); note(noLee(e), true); }); });
+      e => { clearTimeout(timer); sinLeer = true; updateSync(); note(noLee(e), true); }); });
   base.onSnapshot(s => {
-    if (!cfgLoaded && !s.exists && s.metadata && s.metadata.fromCache) return; // un caché vacío no prueba que no haya datos
+    const antes = vivo; vivo = !(s.metadata && s.metadata.fromCache); sinLeer = false;
+    if (vivo && !antes && failing) setTimeout(retry, 0); // volvió la conexión: se sube ya lo pendiente
+    if (!cfgLoaded && !s.exists && s.metadata && s.metadata.fromCache) { updateSync(); return; } // un caché vacío no prueba que no haya datos
     const keep = dirty();
     const d = s.exists ? s.data() : null;
     baseExists = !!s.exists; srv = mergeConfig(d); srvTs = (d && d._ts) || {};
@@ -753,15 +761,16 @@ async function initStore() {
     const first = !cfgLoaded; cfgLoaded = true;
     clear(s); savePend(); updateSync(); render();
     if (first && dirty().length) flush();
-  }, e => { clearTimeout(timer); note(noLee(e), true); });
+  }, e => { clearTimeout(timer); sinLeer = true; updateSync(); note(noLee(e), true); });
 
   function retry() { drain(); if (dirty().length) flush(); }
-  window.addEventListener("online", retry);
+  window.addEventListener("online", () => { updateSync(); retry(); [2000, 6000, 12000].forEach(ms => setTimeout(() => { if (failing) retry(); }, ms)); });
+  window.addEventListener("offline", updateSync);
   window.addEventListener("offline", () => note("Sin conexión. Lo que registres se guarda en este dispositivo y se sube solo al volver la señal.", true));
   window.addEventListener("storage", ev => { if (ev.key === Q.key) { refresh(); drain(); } });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { if (flushT) flush(); } else retry(); });
   window.addEventListener("pagehide", () => { savePend(); if (flushT) flush(); });
-  $("sync-pill").addEventListener("click", () => note(`${pending()} ${pl(pending(),"cambio está","cambios están")} guardado${pl(pending(),"","s")} solo en este dispositivo y se ${pl(pending(),"sube","suben")} solo${pl(pending(),"","s")} al volver la conexión. Abre el dashboard al menos una vez por semana: Safari puede borrar lo guardado en el dispositivo si no lo abres en unos 7 días.`, failing));
+  $("nube-btn").addEventListener("click", () => { toast(nubeEst()[2]); if (porSubir()) retry(); });
 
   store = {
     save: (c, o) => { const t = Date.now(); const {id:k, ...b} = Object.assign({}, o, {editado:t});
