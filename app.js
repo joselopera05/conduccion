@@ -295,7 +295,7 @@ function ring(p, color, center, under, size) {
 function ringMeta(p, esperado, center, under, nombre, detalle) {
   const [col, txt] = p >= 1 ? ["var(--green)", "Meta cumplida"] : p >= esperado * .9 ? ["var(--green)", "Vas al día"] : p >= esperado * .6 ? ["var(--orange)", "Vas un poco atrás"] : ["var(--red)", "Vas atrasado"];
   const c = getComputedStyle(document.documentElement).getPropertyValue(col.slice(4, -1)).trim() || "#34C759";
-  return `<div class="pring">${ring(p, c, center, under, 88)}<div><div class="gm"><i style="background:${c}"></i><span>${nombre ? nombre + ": " : ""}${txt}</span></div><div class="gsub">${detalle} · ${Math.round(p * 100)} %</div></div></div>`;
+  return `<div class="pring">${ring(p, c, center, under, 88)}<div><div class="gm"><i style="background:${c}"></i><span>${nombre ? nombre + ": " : ""}${txt}</span></div><div class="gsub"><span>${detalle}</span> · <span>${Math.round(p * 100)} %</span></div></div></div>`;
 }
 const setHTML = (el, html) => { if (el._h !== html) { el.innerHTML = html; el._h = html; } };
 const sumh = (id, cap, val, unit, rg) => { const el = $(id); if (el) setHTML(el, val == null ? "" : `<span class="cap">${esc(cap)}</span><div class="sumv"><b>${val}</b>${unit ? `<span>${esc(unit)}</span>` : ""}</div>${rg ? `<span class="rg">${esc(rg)}</span>` : ""}`); };
@@ -495,7 +495,7 @@ function sameKids(a, b) {
   return true;
 }
 function syncNode(a, b) {
-  if (a.nodeType === 3) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+  if (a.nodeType === 3) { CT.delete(a); if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
   if (a.nodeType !== 1) return;
   [...a.attributes].forEach(at => { if (!b.hasAttribute(at.name)) a.removeAttribute(at.name); });
   [...b.attributes].forEach(at => { if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value); });
@@ -578,10 +578,43 @@ function renderVentana() {
   b.title = ver ? `Estás viendo ${MODOL[V]}. Toca para volver a ${MODOL[C.modo]}` : `Estoy en ${MODOL[V]}. Toca para cambiar de época`; b.setAttribute("aria-label", b.title);
   $("ep-sub").classList.toggle("hide", !ver); $("ep-sub").textContent = ver ? `Solo estás viendo ${MODOL[V].toLowerCase()}. Tu época actual es ${MODOL[C.modo].toLowerCase()}.` : "";
 }
+// ---------- números animados (igual que en Finanzas) ----------
+// al abrir la app o una pestaña suben desde 0; cuando cambia un dato, ruedan del valor que se veía al nuevo
+const CT = new Map(), CT_MS = 900, CT_RE = /^(\s*(?:≈\s*)?[−+-]?\s*\$?\s*)(\d{1,3}(?:\.\d{3})+|\d+)(,\d+)?(\s*(?:%|\/h|h|M|mil|km|gal)?\s*)$/;
+const CT_VAL = ".kpi .val,.stat .v,.acum-v,.lug b,.pv,.gc b,.gsub span";
+let ctT0 = -1e9, ctAF = 0, ctFin = 0, ctCero = false;
+const quieto = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
+const ctLee = t => { const m = CT_RE.exec(t); return m && {a:m[1], q:Number(m[2].replace(/\./g, "") + (m[3] || "").replace(",", ".")), dec:m[3] ? m[3].length - 1 : 0, z:m[4], neg:/[−-]/.test(m[1])}; };
+const ctTexto = el => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (ctLee(n.data)) return n; return null; };
+function animar() { ctT0 = performance.now(); ctCero = true; CT.forEach((o, n) => { n.data = o.fin; }); CT.clear(); }
+const subiendo = () => ctCero && performance.now() - ctT0 < CT_MS;
+function contar() {
+  const v = document.querySelector(".view.on"); if (!v || !subiendo() || quieto()) return;
+  const w = document.createTreeWalker(v, NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())) { if (CT.has(n)) continue; const o = ctLee(n.data); if (!o || !o.q) continue; const e = n.parentElement;
+    if (!/[$%]/.test(n.data) && !e.closest(CT_VAL)) continue;
+    if (e.closest("svg,select,output,button.btn,.hide,.hlim,.lim-v")) continue;
+    const b = e.getBoundingClientRect(); if (b.width && b.bottom > 0 && b.top < innerHeight) CT.set(n, Object.assign(o, {d:0, fin:n.data})); }
+  ctVa(); }
+// lo que se ve antes de volver a pintar, para rodar desde ahí
+function ctFoto() { const v = document.querySelector(".view.on"); if (!v || subiendo() || quieto()) return null;
+  return [v.id, [...v.querySelectorAll(CT_VAL)].map(e => { const n = ctTexto(e), o = n && ctLee(n.data); return o ? (o.neg ? -o.q : o.q) : null; })]; }
+function rodar(f) { const v = document.querySelector(".view.on"); if (!f || !v || v.id !== f[0]) return;
+  const es = [...v.querySelectorAll(CT_VAL)]; if (es.length !== f[1].length) return; const l = [];
+  es.forEach((e, i) => { const n = ctTexto(e), de = f[1][i]; if (!n || de == null || CT.has(n)) return;
+    const o = ctLee(n.data), d = de && o.q && o.neg !== de < 0 ? 0 : Math.abs(de); if (d !== o.q) l.push([n, Object.assign(o, {d, fin:n.data})]); });
+  if (!l.length) return; CT.forEach((o, n) => { const x = ctLee(n.data); o.d = x ? x.q : o.q; }); l.forEach(([n, o]) => CT.set(n, o)); ctT0 = performance.now(); ctCero = false; ctVa(); }
+function ctVa() { cancelAnimationFrame(ctAF); ctPaso(); clearTimeout(ctFin); ctFin = setTimeout(ctPaso, CT_MS + 200); }
+function ctPaso() { const p = Math.min(1, (performance.now() - ctT0) / CT_MS), k = 1 - Math.pow(1 - p, 4);
+  CT.forEach((o, n) => { if (!n.isConnected) { CT.delete(n); return; }
+    n.data = p < 1 ? o.a + (o.d + (o.q - o.d) * k).toLocaleString("es-CO", {minimumFractionDigits:o.dec, maximumFractionDigits:o.dec}) + o.z : o.fin; });
+  if (p < 1) ctAF = requestAnimationFrame(ctPaso); else CT.clear(); }
 function render() {
+  const foto = ctFoto();
   renderVentana();
   renderHoy(); renderTurnos(); renderActivas(); renderGas(); renderInsc(); renderConfig();
   if (!$("sh-turno").classList.contains("hide")) refreshForm(false);
+  if (subiendo()) contar(); else rodar(foto);
 }
 let prevView = "hoy";
 const AUX = ["config","metas"];
@@ -598,7 +631,7 @@ function showView(v) {
   { const f = $("fab"), g = v === "gas", t = g ? "Registrar tanqueo" : "Registrar turno";
     f.classList.toggle("hide", v !== "turnos" && !g); f.toggleAttribute("data-tanq", g); f.toggleAttribute("data-reg", !g); f.title = t; f.setAttribute("aria-label", t); }
 
-  window.scrollTo(0, 0); render();
+  window.scrollTo(0, 0); animar(); render();
 }
 
 
@@ -724,8 +757,9 @@ async function initStore() {
     return q;
   };
 
+  const llego = new Set(), primera = k => { if (llego.has(k)) return; llego.add(k); if (performance.now() - ctT0 > 400) animar(); };
   COLS.forEach(c => { refs[c] = base.collection(c);
-    refs[c].onSnapshot(s => { raw[c] = s.docs.map(d => Object.assign({}, d.data(), {id:d.id})); overlay(c); clear(s); updateSync(); render(); },
+    refs[c].onSnapshot(s => { if (s.docs.length) primera(c); raw[c] = s.docs.map(d => Object.assign({}, d.data(), {id:d.id})); overlay(c); clear(s); updateSync(); render(); },
       e => { clearTimeout(timer); sinLeer = true; updateSync(); note(noLee(e), true); }); });
   base.onSnapshot(s => {
     const antes = vivo; vivo = !(s.metadata && s.metadata.fromCache); sinLeer = false;
@@ -737,7 +771,7 @@ async function initStore() {
     const nc = mergeConfig(d);
     keep.forEach(k => { if (!(N(srvTs[k]) > N(cfgTs[k]))) sp(nc, k, gp(C, k)); });
     C = nc; cfgPrev = JSON.parse(JSON.stringify(C));
-    const first = !cfgLoaded; cfgLoaded = true;
+    const first = !cfgLoaded; cfgLoaded = true; if (first) primera("ajustes");
     clear(s); savePend(); updateSync(); render();
     if (first && dirty().length) flush();
   }, e => { clearTimeout(timer); sinLeer = true; updateSync(); note(noLee(e), true); });
