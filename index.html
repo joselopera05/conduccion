@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Conducción</title>
+<meta name="description" content="Turnos, ganancias y gasolina al conducir con apps.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#F2F2F7">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="styles.css?v=1">
+</head>
+<body class="espera sin-ia">
+<main id="login" class="card"><h1>Conducción</h1>
+  <p class="hint">Entra con el mismo correo y contraseña de Finanzas.</p>
+  <form id="lg-form"><div class="fld"><label for="lg-mail">Correo</label><input class="inp" id="lg-mail" type="email" autocomplete="username" required></div>
+  <div class="fld"><label for="lg-pass">Contraseña</label><input class="inp" id="lg-pass" type="password" autocomplete="current-password" required></div>
+  <p class="err" id="lg-err" role="alert"></p>
+  <div class="actions"><button class="btn" type="submit" id="lg-go">Entrar</button><button class="btn ghost" type="button" id="lg-olvido">Olvidé mi contraseña</button></div></form></main>
+<div class="wrap">
+  <header class="top">
+    <div class="top-in">
+      <div>
+        <h1>Conducción</h1>
+        <div class="date" id="hoy-fecha"></div>
+        <button type="button" class="pill mid sync hide" id="sync-pill" aria-live="polite"></button>
+      </div>
+      <div class="top-icons">
+        <button class="hbtn" type="button" id="btn-metas" aria-pressed="false" title="Metas, horarios y límites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>Metas</button>
+        <button class="gear" type="button" id="btn-gear" aria-label="Configuración" title="Configuración" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      </div>
+    </div>
+    <div class="top-act">
+      <button type="button" class="ep-pill" id="ep-btn"><span class="ep-ico" id="ep-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg></span><span class="ep-txt"><small id="ep-k">ESTOY EN</small><b id="ep-v">Vacaciones</b></span><svg class="ep-swap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v14M3.5 7.5 7 4l3.5 3.5"/><path d="M17 20V6M20.5 16.5 17 20l-3.5-3.5"/></svg></button>
+      <button class="btn small sumbtn" type="button" id="top-sum" aria-label="Copiar resumen para Claude"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>Resumen</button>
+    </div>
+    <div class="ep-sub" id="ep-sub"></div>
+    <div class="tabs-row">
+      <nav class="tabs-top" role="tablist" aria-label="Secciones">
+        <button role="tab" data-view="hoy" aria-selected="true">Hoy</button>
+        <button role="tab" data-view="turnos" aria-selected="false">Turnos</button>
+        <button role="tab" data-view="analisis" aria-selected="false">Análisis</button>
+        <button role="tab" data-view="gas" aria-selected="false">Gasolina</button>
+      </nav>
+    </div>
+  </header>
+
+  <div id="notice" class="notice" role="status"></div>
+
+  <!-- HOY -->
+  <section id="view-hoy" class="view on" aria-label="Hoy">
+    <div class="page">
+      <div class="kpis k3" id="hoy-kpis"></div>
+      <div id="hoy-act">
+        <div id="run-box"></div>
+        <button class="btn big" type="button" id="btn-ini"></button>
+        <button class="btn ghost" type="button" id="btn-reg"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Registrar turno ya terminado</button>
+      </div>
+      <div class="avisos" id="hoy-avisos"></div>
+      <div class="hoy-col hoy-l">
+      <div class="card" id="hoy-meta-card"></div>
+      </div>
+      <div class="hoy-col hoy-r">
+      <div class="card" id="hoy-acum-card"></div>
+      <div class="card" id="hoy-hoy-card">
+        <h2>Turnos de hoy</h2>
+        <div class="list" id="hoy-list"></div>
+      </div>
+      </div>
+      <textarea class="out hide" id="pn-out" aria-label="Texto para copiar" readonly></textarea>
+    </div>
+  </section>
+
+  <!-- ANÁLISIS -->
+  <section id="view-analisis" class="view" aria-label="Análisis">
+    <div class="page">
+      <div class="hoy-col hoy-l">
+      <div class="card" id="hoy-cmp-card">
+        <div class="h2row"><h2>Comparado con antes</h2></div>
+        <div class="seg" id="cmp-seg" role="group" aria-label="Comparar"><button type="button" data-c="dia" aria-pressed="true">Por día</button><button type="button" data-c="semana" aria-pressed="false">Por semana</button></div>
+        <div id="cmp-body"></div>
+        <div class="ia" id="ia-box"></div>
+      </div>
+      <div class="card" id="hoy-rinde-card">
+        <h2>¿Qué te rinde más?</h2>
+        <div class="seg" id="rk-seg" role="group" aria-label="Ver por"><button type="button" data-k="apps" aria-pressed="true">Apps</button><button type="button" data-k="horario" aria-pressed="false">Horarios</button><button type="button" data-k="dia" aria-pressed="false">Días</button><button type="button" data-k="epoca" aria-pressed="false">Épocas</button></div>
+        <div id="rk-body"></div>
+      </div>
+      </div>
+      <div class="hoy-col hoy-r">
+      <div class="card" id="hoy-gas-card"></div>
+      <div class="card" id="hoy-sem-card">
+        <h2>Esta semana</h2>
+        <p class="hint" id="sem-h"></p>
+        <div class="week" id="sem-week"></div>
+        <div class="stats" id="sem-stats"></div>
+        <div id="sem-metas"></div>
+      </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TURNOS -->
+  <section id="view-turnos" class="view" aria-label="Turnos">
+    <div class="page">
+      <div class="actions" style="margin-top:0"><button class="btn" type="button" data-reg>Registrar turno</button></div>
+      <div id="turnos-list" class="stack" style="margin-top:0;max-width:none"></div>
+    </div>
+  </section>
+
+  <!-- GASOLINA -->
+  <section id="view-gas" class="view" aria-label="Gasolina">
+    <div class="page">
+      <div class="card" id="rep-card"></div>
+      <div class="card" id="cons-card"></div>
+      <div class="card" id="car-card">
+        <button type="button" class="car-tg" id="car-tg" aria-expanded="false"><span><h2>Tu carro</h2><span class="car-res" id="car-res"></span></span><span class="linkbtn">Editar</span></button>
+        <div id="car-body" class="hide">
+        <p class="hint">Pon cuántos km por galón hace tu carro. Cuando registres tanqueos, el dashboard mide tu consumo real y te pregunta si quieres usarlo.</p>
+        <div class="g3">
+          <div class="fld"><label for="car-marca">Marca</label><input class="inp" id="car-marca" placeholder="Ej: Chevrolet" autocomplete="off"></div>
+          <div class="fld"><label for="car-modelo">Modelo y versión</label><input class="inp" id="car-modelo" placeholder="Ej: Spark GT 1.2" autocomplete="off"></div>
+          <div class="fld"><label for="car-anio">Año</label><input class="inp" id="car-anio" inputmode="numeric" placeholder="Ej: 2018"></div>
+        </div>
+        <div class="g2">
+          <div class="fld"><label for="car-rayas">Rayas de gasolina con el tanque lleno</label><input class="inp" id="car-rayas" inputmode="numeric" placeholder="Ej: 8"></div>
+          <div class="fld"><label for="car-tanque">Capacidad del tanque (galones)</label><input class="inp" id="car-tanque" inputmode="decimal" placeholder="Ej: 9"></div>
+        </div>
+        <div class="fld"><label for="car-kmgref">Consumo de referencia (km por galón)</label><input class="inp" id="car-kmgref" inputmode="decimal" placeholder="Ej: 40"></div>
+        <div class="fld"><label for="car-precio">Precio del galón mientras no registres tanqueos</label><input class="inp money" id="car-precio" inputmode="numeric" placeholder="Ej: $16.200"></div>
+        <div id="raya-eq"></div>
+        <div class="actions"><button class="btn" type="button" id="car-ia">Estimar consumo con IA</button></div>
+        <p class="odo-st" id="car-st" role="status"></p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="h2row"><h2>Tanqueos</h2><button class="btn small" type="button" data-tanq>Registrar tanqueo</button></div>
+        
+        <div class="list" id="tq-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- INSCRIPCIÓN -->
+  <section id="view-insc" class="view" aria-label="Inscripción">
+    <div class="page">
+      <div class="card"><h2>Apps activas</h2><div class="list" id="pn-activas"></div></div>
+      <p class="hint" style="margin:0">Toca una app para ver sus requisitos. Al completarlos todos, queda activa desde ese día. Confirma los requisitos vigentes directamente en cada app.</p>
+      <div id="insc-list" class="stack" style="margin-top:0;max-width:none"></div>
+    </div>
+  </section>
+
+  <!-- METAS, HORARIOS Y LÍMITES (botón Metas) -->
+  <section id="view-metas" class="view" aria-label="Metas, horarios y límites">
+    <div class="page">
+      <div class="wk-h"><h2 style="font-size:20px">Metas, horarios y límites</h2><button class="btn ghost small" type="button" id="metas-back">Volver</button></div>
+      <div class="card" id="meta-card">
+        <h2>Meta económica</h2>
+        <p class="hint">Cuánto quieres ganar de ganancia neta. Cuenta todos tus turnos, en cualquier época, y en Hoy te dice cuánto te falta trabajar.</p>
+        <div class="seg" id="meta-tipo" role="group" aria-label="Tipo de meta">
+          <button type="button" data-t="semana" aria-pressed="true">Semanal</button>
+          <button type="button" data-t="mes" aria-pressed="false">Mensual</button>
+          <button type="button" data-t="fecha" aria-pressed="false">Hasta una fecha</button>
+        </div>
+        <div class="fld"><label for="meta-monto">¿Cuánto quieres ganar?</label><input class="inp money" id="meta-monto" inputmode="numeric" placeholder="Ej: 300.000"></div>
+        <div class="g2 hide" id="meta-fechas">
+          <div class="fld"><label for="meta-desde">Desde</label><input class="inp" type="date" id="meta-desde"></div>
+          <div class="fld"><label for="meta-hasta">Hasta</label><input class="inp" type="date" id="meta-hasta"></div>
+        </div>
+        <p class="hint" id="meta-per"></p>
+        <p class="err" id="meta-err" role="alert"></p>
+        <div class="actions"><button class="btn ghost small" type="button" id="meta-quitar">Quitar meta</button></div>
+      </div>
+      <p class="hint" style="margin:0">Cada época tiene sus propios horarios habituales y límites de horas.</p>
+      <div class="card">
+        <h2>Horarios y límites por época</h2>
+        <div class="seg" id="cfg-modo" role="group" aria-label="Época a editar">
+          <button type="button" data-m="vacaciones" aria-pressed="true">Vacaciones</button>
+          <button type="button" data-m="semestre" aria-pressed="false">Semestre</button>
+        </div>
+        <div class="fld"><span class="lb" id="fr-lb">Horarios habituales</span><p class="hint" style="margin-top:0">Aparecen como atajos al registrar un turno de esta época y llenan la hora de inicio y de fin.</p><div id="cfg-fr"></div>
+          <div class="actions" style="margin-top:10px"><button class="btn ghost small" type="button" id="cfg-fr-add">Agregar horario</button></div></div>
+        <div class="g2 hide" style="margin-top:6px">
+          <div class="fld"><label for="cfg-mh" id="mh-lb">Meta semanal de horas</label><input class="inp" id="cfg-mh" inputmode="decimal" placeholder="Sin meta"></div>
+          <div class="fld"><label for="cfg-mn" id="mn-lb">Meta semanal de ganancia neta</label><input class="inp money" id="cfg-mn" inputmode="numeric" placeholder="Sin meta"></div>
+        </div>
+        <h3 class="sub-h" id="lim-lb">Límites de horas</h3>
+        <p class="hint">Opcionales. Si están apagados o vacíos, no aparecen avisos de horas en esta época.</p>
+        <label class="chk-line"><input type="checkbox" id="cfg-td-on"> Tope diario</label>
+        <input class="inp" id="cfg-td" inputmode="decimal" placeholder="Horas por día" style="margin-top:8px">
+        <label class="chk-line"><input type="checkbox" id="cfg-ts-on"> Tope semanal</label>
+        <input class="inp" id="cfg-ts" inputmode="decimal" placeholder="Horas por semana" style="margin-top:8px">
+      </div>
+    </div>
+  </section>
+
+  <!-- CONFIGURACIÓN (se abre con la tuerca) -->
+  <section id="view-config" class="view" aria-label="Configuración">
+    <div class="page">
+      <div class="wk-h"><h2 style="font-size:20px">Configuración</h2><button class="btn ghost small" type="button" id="cfg-back">Volver</button></div>
+      <p class="hint" style="margin:0">Aquí van las apps y los costos. Los horarios, metas y límites de horas están en el botón <b>Metas</b>.</p>
+      <div class="card">
+        <h2>Apps</h2>
+        <p class="hint">Color, nombre y comisión que se resta del ingreso. Deja la comisión en 0 si lo que te muestra la app ya es lo que recibes. Desactiva una app para que no aparezca al registrar turnos.</p>
+        <div id="cfg-apps" style="margin-top:6px"></div>
+        <div class="actions"><button class="btn ghost small" type="button" id="cfg-app-add">Agregar app</button></div>
+      </div>
+      <div class="card">
+        <h2>Desgaste del vehículo</h2>
+        <p class="hint">Pesos por kilómetro. Se resta solo en los turnos donde anotes kilómetros. Si lo dejas vacío, no se resta nada.</p>
+        <div class="fld"><label for="cfg-des">Desgaste por km</label><input class="inp money" id="cfg-des" inputmode="numeric" placeholder="Sin desgaste"></div>
+      </div>
+      <div class="card">
+        <h2>Tus datos</h2>
+        <p class="hint" id="cfg-datos"></p>
+        <div class="actions"><button class="btn ghost small" type="button" id="resp-bajar">Descargar respaldo</button><button class="btn ghost small" type="button" id="resp-subir">Importar respaldo</button><button class="btn danger small" type="button" id="salir">Cerrar sesión</button></div>
+        <input type="file" id="resp-file" accept=".json,application/json" hidden>
+      </div>
+    </div>
+  </section>
+</div>
+
+<nav class="tabs-bottom" aria-label="Secciones">
+  <button data-view="hoy" aria-selected="true"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>Hoy</button>
+  <button data-view="turnos" aria-selected="false"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></span>Turnos</button>
+  <button data-view="analisis" aria-selected="false"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></span>Análisis</button>
+  <button data-view="gas" aria-selected="false"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 14 5v15M3 20h12M4 10h10"/><path d="M14 8h2.5a1.5 1.5 0 0 1 1.5 1.5V16a1.5 1.5 0 0 0 3 0V8.5L18.5 6"/></svg></span>Gasolina</button>
+</nav>
+
+<!-- hoja: registrar turno -->
+<div class="sheet hide" id="sh-turno" role="dialog" aria-modal="true" aria-labelledby="t-title">
+  <div class="card sheet-in">
+    <div class="sh-head"><h2 id="t-title">Registrar turno</h2><button class="x-btn" type="button" data-close aria-label="Cerrar">×</button></div>
+    <div class="fld"><span class="lb">Apps que usaste</span><div class="chips" id="t-apps"></div></div>
+    <div id="t-appf"></div>
+    <div id="t-plata" class="hide">
+      <h3 class="sub-h">¿Dónde quedó la plata?</h3>
+      <div class="g2">
+        <div class="fld"><label for="t-ef">En efectivo</label><input class="inp money" id="t-ef" inputmode="numeric" placeholder="$0"></div>
+        <div class="fld"><label for="t-bk">Transferencia al banco</label><input class="inp money" id="t-bk" inputmode="numeric" placeholder="$0"></div>
+      </div>
+      <p class="km-res" id="t-plata-res"></p>
+    </div>
+    <div id="t-sdd-w" class="hide">
+      <div class="fld"><label for="t-sdd">Saldo DiDi que ves ahora</label><input class="inp money" id="t-sdd" inputmode="numeric" placeholder="Lo que muestra la app de DiDi"></div>
+      <div class="seg" id="t-sdd-sg" style="margin:0 0 6px"><button type="button" data-v="1" aria-pressed="true">A mi favor</button><button type="button" data-v="-1" aria-pressed="false">En negativo</button></div>
+      <p class="km-res" id="t-sdd-h"></p>
+    </div>
+    <div id="t-gst">
+      <h3 class="sub-h">Gastos del turno</h3>
+      <p class="hint" style="margin-top:4px">Parqueadero, peajes, lavada… La gasolina se calcula aparte con los km.</p>
+      <div id="t-gl"></div>
+      <div class="chips" id="t-gadd" style="margin-top:8px"><button type="button" class="gadd" data-c="Parqueadero">+ Parqueadero</button><button type="button" class="gadd" data-c="Peaje">+ Peaje</button><button type="button" class="gadd" data-c="Lavada">+ Lavada</button><button type="button" class="gadd" data-c="">+ Otro</button></div>
+      <input type="hidden" id="t-otros">
+      <p class="km-res hide" id="t-gtot"></p>
+      <div class="fld hide" id="t-ode-w" style="margin-top:10px"><span class="lb">Estos gastos los pagaste con</span><div class="seg lugs" id="t-ode" style="margin-top:0"><button type="button" data-v="efectivo" aria-pressed="false">Efectivo</button><button type="button" data-v="banco" aria-pressed="false">Banco</button><button type="button" data-v="didi" aria-pressed="false">Saldo DiDi</button></div></div>
+    </div>
+    <div class="fld"><label for="t-fecha">Día en que empezaste</label><input class="inp" type="date" id="t-fecha"></div>
+    <p class="hint" id="t-modo-h" style="margin-top:6px"></p>
+    <h3 class="sub-h">¿A qué hora trabajaste?</h3>
+    <div class="chips" id="t-hab" style="margin-top:8px"></div>
+    <div id="t-rango">
+      <div class="g2">
+        <div class="fld"><label for="t-ini">Empecé a trabajar</label><div class="tm-row"><input class="inp" type="time" id="t-ini"><button type="button" class="btn ghost small now" data-now="t-ini">Ahora</button></div></div>
+        <div class="fld"><label for="t-fin">Terminé de trabajar</label><div class="tm-row"><input class="inp" type="time" id="t-fin"><button type="button" class="btn ghost small now" data-now="t-fin">Ahora</button></div></div>
+      </div>
+      <div class="fld"><label for="t-pausa">Pausas largas en minutos (opcional)</label><input class="inp" id="t-pausa" inputmode="numeric" placeholder="Ej: 30 si paraste a almorzar"></div>
+    </div>
+    <div class="fld hide" id="t-horas-w"><label for="t-horas">Horas conectado</label><input class="inp" id="t-horas" inputmode="decimal" placeholder="Ej: 4,5"></div>
+    <div class="dur" id="t-dur"></div>
+    <button type="button" class="linkbtn" id="t-tm-link">Solo sé cuántas horas trabajé</button>
+    <div class="fld hide" id="t-franja-w"><span class="lb">¿En qué horario fue?</span><div class="seg" id="t-franja" style="margin-top:0">
+      <button type="button" data-v="mañana" aria-pressed="false">Mañana</button><button type="button" data-v="tarde" aria-pressed="false">Tarde</button><button type="button" data-v="noche" aria-pressed="false">Noche</button><button type="button" data-v="madrugada" aria-pressed="false">Madrugada</button></div></div>
+    <h3 class="sub-h">Kilometraje del tablero</h3>
+    <div class="g2">
+      <div class="fld"><label for="t-kmi">Al empezar</label><div class="tm-row"><input class="inp" id="t-kmi" inputmode="numeric" placeholder="Ej: 41.000"><button type="button" class="btn ghost small cam" data-odo="t-kmi" aria-label="Leer el kilometraje al empezar con una foto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button></div></div>
+      <div class="fld"><label for="t-kmf">Al terminar</label><div class="tm-row"><input class="inp" id="t-kmf" inputmode="numeric" placeholder="Ej: 41.100"><button type="button" class="btn ghost small cam" data-odo="t-kmf" aria-label="Leer el kilometraje al terminar con una foto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button></div></div>
+    </div>
+    <div class="g2">
+      <div class="fld"><label for="t-rayi">Rayas al empezar</label><input class="inp" id="t-rayi" inputmode="decimal" placeholder="Opcional"></div>
+      <div class="fld"><label for="t-rayf">Rayas al terminar</label><input class="inp" id="t-rayf" inputmode="decimal" placeholder="Opcional"></div>
+    </div>
+    <p class="odo-st" id="t-odo-st" role="status"></p>
+    <div class="fld"><label for="t-km">Km recorridos</label><input class="inp" id="t-km" inputmode="numeric" placeholder="Sale solo con el tablero"></div>
+    <div class="g2">
+      <div class="fld"><label for="t-gas">Gasolina</label><input class="inp money" id="t-gas" inputmode="numeric" placeholder="$0"><p class="calc-h" id="t-gas-h"></p></div>
+      <div></div>
+    </div>
+    <div class="fld"><span class="lb">¿Cómo terminaste?</span><div class="seg" id="t-est" style="margin-top:0">
+      <button type="button" data-v="bien" aria-pressed="true">Bien</button><button type="button" data-v="cansado" aria-pressed="false">Cansado</button><button type="button" data-v="muy" aria-pressed="false">Muy cansado</button></div></div>
+    <div class="preview" id="t-prev"></div>
+    <div id="t-rep"></div>
+    <p class="err" id="t-err" role="alert"></p>
+    <div class="actions"><button class="btn" type="button" id="t-save">Guardar turno</button><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn danger hide" type="button" id="t-del">Borrar turno</button></div>
+  </div>
+</div>
+
+<div class="sheet hide" id="sh-epoca" role="dialog" aria-modal="true" aria-labelledby="ep-title">
+  <div class="card sheet-in">
+    <div class="sh-head"><h2 id="ep-title">Épocas</h2><button class="x-btn" type="button" data-close aria-label="Cerrar">×</button></div>
+    <p class="hint">Cada época tiene su propia ventana con sus turnos, metas y análisis. Toca la época en la que estás.</p>
+    <div class="ep-estado" id="ep-estado"></div>
+    <div id="ep-rapido">
+    <div class="ep-opts" id="ep-opts">
+      <button type="button" class="ep-opt" data-ep="vacaciones" aria-pressed="false"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>Vacaciones</b><span>Conduzco más horas</span><span class="act"></span></button>
+      <button type="button" class="ep-opt" data-ep="semestre" aria-pressed="false"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.3 5.2 7.9 4.5 4 4.5v13c3.9 0 6.3.7 8 2 1.7-1.3 4.1-2 8-2v-13c-3.9 0-6.3.7-8 2z"/><path d="M12 6.5v13"/></svg>Semestre</b><span>Estoy estudiando y conduzco menos</span><span class="act"></span></button>
+    </div>
+    <div class="fld"><label for="ep-desde">¿Desde qué día?</label><input class="inp" type="date" id="ep-desde"></div>
+    <p class="hint" id="ep-trim"></p>
+    <label class="chk-line hide" id="ep-mover-w"><input type="checkbox" id="ep-mover" checked> <span id="ep-mover-t"></span></label>
+    <p class="err" id="ep-err" role="alert"></p>
+    <div class="actions"><button class="btn" type="button" id="ep-save">Guardar</button><button class="btn ghost small" type="button" id="ep-ver"></button></div>
+    </div>
+    <div class="ep-blk">
+    <h3 class="sub-h">Fechas de tus épocas</h3>
+    <p class="hint">Pon las fechas de tus semestres y vacaciones y el dashboard cambia de época solo. Entre un período y otro sigue la época contraria a la que terminó.</p>
+    <div id="per-list"></div>
+    <div class="actions"><button class="btn ghost small" type="button" data-per-add="semestre">+ Semestre</button><button class="btn ghost small" type="button" data-per-add="vacaciones">+ Vacaciones</button></div>
+    <p class="err" id="per-err" role="alert"></p>
+    <div class="actions" id="per-save-w"><button class="btn" type="button" id="per-save">Guardar fechas</button></div>
+    </div>
+    <div class="actions"><button class="btn ghost" type="button" data-close>Cerrar</button></div>
+    <details class="pay" style="margin-top:16px"><summary>Historial de cambios rápidos</summary>
+      <div class="list" id="ep-hist"></div>
+      <div class="actions"><button class="btn ghost small" type="button" id="ep-undo">Deshacer el último cambio rápido</button></div>
+    </details>
+  </div>
+</div>
+
+
+<input type="file" id="odo-file" accept="image/*" hidden>
+<!-- hoja: iniciar o terminar turno con el tablero -->
+<div class="sheet hide" id="sh-odo" role="dialog" aria-modal="true" aria-labelledby="o-title">
+  <div class="card sheet-in">
+    <div class="sh-head"><h2 id="o-title">Iniciar turno</h2><button class="x-btn" type="button" data-close aria-label="Cerrar">×</button></div>
+    <p class="hint" id="o-hint">Escribe el kilometraje total que marca el tablero.</p>
+    <button type="button" class="odo-pick" data-odo="o-km"><span class="ph" id="o-ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span><b>Foto del tablero</b><span>Que se vea el kilometraje total, no el parcial (TRIP)</span></span></button>
+    <p class="odo-st" id="o-km-st" role="status"></p>
+    <div class="g2">
+      <div class="fld"><label for="o-km">Kilometraje del tablero</label><input class="inp" id="o-km" inputmode="numeric" placeholder="Ej: 41.000"></div>
+      <div class="fld"><label for="o-ray" id="o-ray-lb">Rayas de gasolina</label><input class="inp" id="o-ray" inputmode="decimal" placeholder="Ej: 3"></div>
+    </div>
+    <div>
+      <div class="fld"><label for="o-hora" id="o-hora-lb">Hora</label><div class="tm-row"><input class="inp" type="time" id="o-hora"><button type="button" class="btn ghost small now" data-now="o-hora">Ahora</button></div></div>
+    </div>
+    <p class="km-res" id="o-res"></p>
+    <p class="km-res" id="o-niv"></p>
+    <p class="err" id="o-err" role="alert"></p>
+    <div class="actions"><button class="btn" type="button" id="o-save">Empezar turno</button><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn danger hide" type="button" id="o-cancel-run">Cancelar este turno</button></div>
+  </div>
+</div>
+<!-- hoja: tanqueo -->
+<div class="sheet hide" id="sh-tanq" role="dialog" aria-modal="true" aria-labelledby="q-title">
+  <div class="card sheet-in">
+    <div class="sh-head"><h2 id="q-title">Registrar tanqueo</h2><button class="x-btn" type="button" data-close aria-label="Cerrar">×</button></div>
+    <div class="rep-thin hide" id="q-rep"></div>
+    <div class="g2">
+      <div class="fld"><label for="q-pesos">Pagaste</label><input class="inp money" id="q-pesos" inputmode="numeric" placeholder="$0"></div>
+      <div class="fld"><label for="q-precio">Precio del galón</label><input class="inp money" id="q-precio" inputmode="numeric" placeholder="Ej: $16.000"></div>
+    </div>
+    <p class="km-res" id="q-gal"></p>
+    <div class="fld"><span class="lb">Pagaste con</span><div class="seg lugs" id="q-de" style="margin-top:0"><button type="button" data-v="efectivo" aria-pressed="false">Efectivo</button><button type="button" data-v="banco" aria-pressed="false">Banco</button><button type="button" data-v="didi" aria-pressed="false">Saldo DiDi</button></div></div>
+    <div class="fld"><span class="lb">¿Cómo tanqueaste?</span>
+      <div class="tq-opts" id="q-lleno" role="radiogroup" aria-label="¿Cómo tanqueaste?">
+        <button type="button" data-v="1" role="radio" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3.5" width="12" height="17" rx="3.5" fill="currentColor" fill-opacity=".3"/></svg><b>Llené el tanque</b><small>Hasta el tope</small></button>
+        <button type="button" data-v="0" role="radio" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3.5" width="12" height="17" rx="3.5"/><path d="M6 14h12v2.5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4z" fill="currentColor" fill-opacity=".3" stroke="none"/></svg><b>Eché una cantidad</b><small>Sin llenarlo</small></button>
+      </div>
+      <p class="hint tq-h" id="q-lleno-h" style="margin-top:8px"></p></div>
+    <div class="fld"><label for="q-km">Kilometraje del tablero</label><div class="tm-row"><input class="inp" id="q-km" inputmode="numeric" placeholder="Ej: 41.250"><button type="button" class="btn ghost small cam" data-odo="q-km" aria-label="Leer el kilometraje con una foto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button></div></div>
+    <div class="fld"><label for="q-ray">Rayas de gasolina antes de tanquear</label><input class="inp" id="q-ray" inputmode="decimal" placeholder="Ej: 2"></div>
+    <p class="odo-st" id="q-km-st" role="status"></p>
+    <p class="hint" style="margin-top:6px">Míralo antes de echar gasolina: con el kilometraje y las rayas se mide cuántos km por galón hace tu carro, aunque no llenes el tanque.</p>
+    <div class="g2">
+      <div class="fld"><label for="q-fecha">Día</label><input class="inp" type="date" id="q-fecha"></div>
+      <div class="fld"><label for="q-hora">Hora</label><input class="inp" type="time" id="q-hora"></div>
+    </div>
+    <p class="err" id="q-err" role="alert"></p>
+    <div class="actions"><button class="btn" type="button" id="q-save">Guardar tanqueo</button><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn danger hide" type="button" id="q-del">Borrar tanqueo</button></div>
+  </div>
+</div>
+<!-- hoja: retiro -->
+<div class="sheet hide" id="sh-ret" role="dialog" aria-modal="true" aria-labelledby="r-title">
+  <div class="card sheet-in">
+    <div class="sh-head"><h2 id="r-title">Retirar del acumulado</h2><button class="x-btn" type="button" data-close aria-label="Cerrar">×</button></div>
+    <p class="hint" id="r-disp"></p>
+    <div class="fld"><span class="lb">¿De dónde sale?</span><div class="seg lugs" id="r-de" style="margin-top:0"><button type="button" data-v="efectivo" aria-pressed="false">Efectivo</button><button type="button" data-v="banco" aria-pressed="false">Banco</button><button type="button" data-v="didi" aria-pressed="false">Saldo DiDi</button></div></div>
+    <div class="fld"><label for="r-monto">¿Cuánto retiras?</label><input class="inp money" id="r-monto" inputmode="numeric" placeholder="$0"></div>
+    <div class="fld"><label for="r-motivo">¿Para qué o a dónde lo enviaste?</label><input class="inp" id="r-motivo" placeholder="Ej: Ahorro, Nequi, universidad, arriendo" autocomplete="off" maxlength="80"><div class="chips sug" id="r-sug"></div></div>
+    <div class="fld"><label for="r-fecha">Día</label><input class="inp" type="date" id="r-fecha"></div>
+    <p class="err" id="r-err" role="alert"></p>
+    <div class="actions"><button class="btn" type="button" id="r-save">Guardar retiro</button><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn danger hide" type="button" id="r-del">Borrar retiro</button></div>
+  </div>
+</div>
+<!-- hoja: mover plata entre lugares -->
+<div class="sheet hide" id="sh-mov" role="dialog" aria-modal="true" aria-labelledby="m-title">
+  <div class="card sheet-in">
+    <div class="sh-head"><h2 id="m-title">Mover plata</h2><button class="x-btn" type="button" data-close aria-label="Cerrar">×</button></div>
+    <p class="hint" id="m-mov-h">Pasar plata de un lugar a otro no cambia tu ganancia, solo dónde está.</p>
+    <p class="hint hide" id="m-sub-h">Regístralo cuando DiDi te descuente la suscripción del saldo. Baja tu saldo DiDi y se resta de tu ganancia neta acumulada y de la meta. No cambia ningún turno.</p>
+    <div class="fld"><span class="lb">De</span><div class="seg lugs" id="m-de" style="margin-top:0"><button type="button" data-v="efectivo" aria-pressed="false">Efectivo</button><button type="button" data-v="banco" aria-pressed="false">Banco</button><button type="button" data-v="didi" aria-pressed="false">Saldo DiDi</button></div></div>
+    <div class="fld"><span class="lb">A</span><div class="seg lugs" id="m-a" style="margin-top:0"><button type="button" data-v="efectivo" aria-pressed="false">Efectivo</button><button type="button" data-v="banco" aria-pressed="false">Banco</button><button type="button" data-v="didi" aria-pressed="false">Saldo DiDi</button></div></div>
+    <p class="km-res" id="m-disp"></p>
+    <div class="fld"><label for="m-monto">¿Cuánto?</label><input class="inp money" id="m-monto" inputmode="numeric" placeholder="$0"></div>
+    <div class="g2">
+      <div class="fld"><label for="m-nota">Nota (opcional)</label><input class="inp" id="m-nota" placeholder="Ej: consigné en el cajero" maxlength="80" autocomplete="off"></div>
+      <div class="fld"><label for="m-fecha">Día</label><input class="inp" type="date" id="m-fecha"></div>
+    </div>
+    <p class="err" id="m-err" role="alert"></p>
+    <div class="actions"><button class="btn" type="button" id="m-save">Guardar</button><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn danger hide" type="button" id="m-del">Borrar</button></div>
+  </div>
+</div>
+<!-- hoja: ajustar saldos -->
+<div class="sheet hide" id="sh-caja" role="dialog" aria-modal="true" aria-labelledby="k-title">
+  <div class="card sheet-in">
+    <div class="sh-head"><h2 id="k-title">Ajustar saldos</h2><button class="x-btn" type="button" data-close aria-label="Cerrar">×</button></div>
+    <p class="hint">Escribe cuánto tienes ahora mismo en cada lugar. Desde este momento el dashboard suma lo que entra en cada turno y resta tanqueos, gastos y retiros.</p>
+    <div class="fld"><label for="k-ef">Efectivo</label><input class="inp money" id="k-ef" inputmode="numeric" placeholder="$0"></div>
+    <div class="fld"><label for="k-bk">Banco</label><input class="inp money" id="k-bk" inputmode="numeric" placeholder="$0"></div>
+    <div class="fld"><label for="k-dd">Saldo DiDi</label><input class="inp money" id="k-dd" inputmode="numeric" placeholder="$0"></div>
+    <p class="km-res" id="k-tot"></p>
+    <p class="err" id="k-err" role="alert"></p>
+    <div class="actions"><button class="btn" type="button" id="k-save">Guardar saldos</button><button class="btn ghost" type="button" data-close>Cancelar</button></div>
+  </div>
+</div>
+<div class="sheet hide" id="sh-confirm" role="alertdialog" aria-modal="true" aria-labelledby="cf-t" style="z-index:70">
+  <div class="card sheet-in" style="max-width:420px">
+    <h2 id="cf-t">¿Descartar los cambios sin guardar?</h2>
+    <p class="hint" id="cf-p">Lo que escribiste en esta ventana se perderá.</p>
+    <div class="actions"><button class="btn danger" type="button" id="cf-yes" style="background:var(--rosa)">Descartar</button><button class="btn ghost" type="button" id="cf-no">Seguir editando</button></div>
+  </div>
+</div>
+<div id="tip" role="tooltip"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="lib/firebase-app-compat.js"></script>
+<script src="lib/firebase-auth-compat.js"></script>
+<script src="lib/firebase-firestore-compat.js"></script>
+<script src="config.js?v=1"></script>
+<script src="nube.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
