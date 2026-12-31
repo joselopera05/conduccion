@@ -421,7 +421,7 @@ function buildSummary(p) {
   { const k = kmAgg(list), cs = consumo(), pr = precioEn(), ac = acumulado();
     L.push(`Kilometraje: ${k.km ? `${fmtN(k.km)} km en ${k.n} ${pl(k.n,"turno","turnos")} con tablero · pago por km ${money(k.ingKm)} · neta por km ${money(k.netaKm)}${k.gasKm ? ` · gasolina por km ${money(k.gasKm)}` : ""}` : "sin kilometraje registrado"}.`);
     L.push(`Gasolina: consumo ${cs.kmg ? dec1(cs.kmg) + " km/gal (" + cs.detalle + ")" : "sin datos"} · galón ${pr ? money(pr.precio) + " (" + fDL(pr.fecha) + ")" : "sin tanqueos"}.`);
-    L.push(`Acumulado: ganado ${money(ac.ganado)} · retirado ${money(ac.retirado)} · disponible ${money(ac.saldo)}.`);
+    L.push(`Acumulado: ganado ${money(ac.ganado)} · gastado ${money(ac.retirado)} · disponible ${money(ac.saldo)}.`);
     const LG = lugares(); if (LG) L.push(`Dónde está la plata: efectivo ${money(LG.efectivo)} · banco ${money(LG.banco)} · saldo DiDi ${money(LG.didi)} · total ${money(lugTotal(LG))}.`); }
   const T = M.topes || {}; if (T.diarioOn && ND(T.diario)) L.push(`Límite diario en ${MODOL[V].toLowerCase()}: ${hrs(ND(T.diario))}.`);
   L.push(""); L.push("TURNOS:");
@@ -1370,7 +1370,7 @@ let RT = null;
 function openRet(r) {
   RT = {r}; const lastR = S.retiros.slice().sort((a, b) => N(b.creado) - N(a.creado))[0];
   retDe = r ? r.de || "efectivo" : (lastR && lastR.de) || "efectivo"; setSeg("r-de", retDe);
-  $("r-title").textContent = r ? "Editar retiro" : "Retirar";
+  $("r-title").textContent = r ? "Editar gasto" : "Registrar gasto";
   retDispTxt();
   $("r-monto").value = r ? mVal(r.monto) : ""; $("r-motivo").value = r ? r.motivo || "" : ""; $("r-fecha").value = r ? r.fecha : today();
   const sug = [...new Set(S.retiros.slice().sort((a, b) => N(b.creado) - N(a.creado)).map(x => String(x.motivo || "").trim()).filter(Boolean))].slice(0, 5);
@@ -1382,16 +1382,16 @@ $("r-monto").addEventListener("input", e => moneyFmtInput(e.target));
 $("r-save").addEventListener("click", async () => {
   if (!RT) return; const err = $("r-err"), monto = N($("r-monto").value), motivo = $("r-motivo").value.trim(), fecha = $("r-fecha").value || today();
   const disp = retDisp();
-  if (!(monto > 0)) return err.textContent = "Escribe cuánto retiras.";
-  if (!motivo) return err.textContent = "Escribe para qué o a dónde enviaste la plata.";
+  if (!(monto > 0)) return err.textContent = "Escribe cuánto gastaste.";
+  if (!motivo) return err.textContent = "Escribe en qué lo gastaste.";
   if (monto > disp + 0.5) return err.textContent = lugares() ? `Solo tienes ${money(disp)} en ${retDe === "didi" ? "el saldo DiDi" : LUGL[retDe].toLowerCase()}.` : `Solo tienes ${money(disp)} disponible.`;
   if (!store) return err.textContent = "Todavía se están cargando tus datos. Intenta en unos segundos.";
   const o = {id:RT.r ? RT.r.id : rid("r"), fecha, monto, motivo, de:retDe, creado:RT.r ? RT.r.creado || Date.now() : Date.now()};
   await store.save("retiros", o); doneSheet("sh-ret"); RT = null;
-  const L = lugares(); toast(L ? `Retiro guardado. En ${retDe === "didi" ? "el saldo DiDi" : LUGL[retDe].toLowerCase()} te quedan ${money(L[retDe])}.` : `Retiro guardado. Te quedan ${money(acumulado().saldo)}.`);
+  const L = lugares(); toast(L ? `Gasto guardado. En ${retDe === "didi" ? "el saldo DiDi" : LUGL[retDe].toLowerCase()} te quedan ${money(L[retDe])}.` : `Gasto guardado. Te quedan ${money(acumulado().saldo)}.`);
 });
 $("r-del").addEventListener("click", () => { if (!RT || !RT.r || !store) return; const h = store.del("retiros", RT.r.id); doneSheet("sh-ret"); RT = null;
-  undoToast("Retiro borrado.", () => { if (h.undo()) toast("Retiro recuperado."); }); });
+  undoToast("Gasto borrado.", () => { if (h.undo()) toast("Gasto recuperado."); }); });
 
 
 // ---------- dónde está la plata: efectivo, banco y saldo DiDi ----------
@@ -1435,22 +1435,22 @@ function renderAcum() {
     .sort((a, b) => a.x.fecha !== b.x.fecha ? (a.x.fecha < b.x.fecha ? 1 : -1) : N(b.x.creado) - N(a.x.creado));
   const row = h => h.t === "m" && esSub(h.x) ?
     `<button type="button" class="ret-row mov-row" data-mov="${esc(h.x.id)}"><span class="rm">Suscripción DiDi<span>${esc(fD(h.x.fecha))} · del saldo DiDi</span></span><span class="rv">−${money(N(h.x.monto))}</span></button>` : h.t === "r" ?
-    `<button type="button" class="ret-row" data-ret="${esc(h.x.id)}"><span class="rm">${esc(h.x.motivo || "Retiro")}<span>${esc(fD(h.x.fecha))}${h.x.de ? " · de " + esc(LUGL[h.x.de] || "") : ""}</span></span><span class="rv">−${money(N(h.x.monto))}</span></button>` :
+    `<button type="button" class="ret-row" data-ret="${esc(h.x.id)}"><span class="rm">${esc(h.x.motivo || "Gasto")}<span>${esc(fD(h.x.fecha))}${h.x.de ? " · de " + esc(LUGL[h.x.de] || "") : ""}</span></span><span class="rv">−${money(N(h.x.monto))}</span></button>` :
     `<button type="button" class="ret-row mov-row" data-mov="${esc(h.x.id)}"><span class="rm">${esc(LUGL[h.x.de] || "")} → ${esc(LUGL[h.x.a] || "")}<span>${esc(fD(h.x.fecha))}${h.x.nota ? " · " + esc(h.x.nota) : ""}</span></span><span class="rv">${money(N(h.x.monto))}</span></button>`;
   const vis = movAll ? hist : hist.slice(0, 3);
-  const acts = `<div class="acum-act"><button class="ico btn " type="button" id="btn-ret" aria-label="Retirar" title="Retirar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="10" rx="2"/><circle cx="12" cy="7.5" r="1.8"/><path d="M12 15.5v6M9 18.8l3 3 3-3"/></svg></button>${L ? `<button class="ico btn ghost " type="button" id="btn-mov" aria-label="Mover entre lugares" title="Mover entre lugares"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15M15.5 4.5L19 8l-3.5 3.5"/><path d="M20 16H5M8.5 12.5L5 16l3.5 3.5"/></svg></button>` : ""}<button class="ico btn ghost " type="button" id="btn-caja" aria-label="Ajustar saldos" title="Ajustar saldos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/><path d="M14.5 6.5l3 3"/></svg></button>${L ? `<button class="ico btn ghost btn-sub" type="button" id="btn-sub" aria-label="Suscripción DiDi" title="Suscripción DiDi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/><path d="M9.5 15l2 2 3.5-3.5"/></svg></button>` : ""}</div>`;
+  const acts = `<div class="acum-act"><button class="ico btn" type="button" id="btn-mov" aria-label="Mover plata" title="Mover plata"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15M15.5 4.5L19 8l-3.5 3.5"/><path d="M20 16H5M8.5 12.5L5 16l3.5 3.5"/></svg></button><button class="ico btn ghost gasto" type="button" id="btn-ret" aria-label="Registrar gasto" title="Registrar gasto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M5.5 13.5 12 20l6.5-6.5"/></svg></button><button class="ico btn ghost " type="button" id="btn-caja" aria-label="Ajustar saldos" title="Ajustar saldos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/><path d="M14.5 6.5l3 3"/></svg></button>${L ? `<button class="ico btn ghost btn-sub" type="button" id="btn-sub" aria-label="Suscripción DiDi" title="Suscripción DiDi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/><path d="M9.5 15l2 2 3.5-3.5"/></svg></button>` : ""}</div>`;
   let h;
   if (L) { const tot = lugTotal(L), gas = rp.pesos || 0;
     h = `<div class="h2row"><h2>Tu plata</h2></div>
     <div class="acum-v">${money(tot)}</div>
     <div class="lug">${LUG.map(([l, n]) => `<div><span>${n}</span><b class="${L[l] < 0 ? "neg" : ""}">${money(L[l])}</b></div>`).join("")}</div>
     ${gas > 0 ? `<div class="tr-tq" style="margin-top:10px">${IFUEL_S}<span class="sr-only">Gasolina por reponer</span><b class="v">${money(gas)}</b></div>` : ""}
-    <p class="acum-s" style="margin-top:8px">${gas > 0 ? `Libre: <b>${money(tot - gas)}</b> · ` : ""}Neta acumulada: ${money(A.ganado)}${A.retirado ? ` · retirado: ${money(A.retirado)}` : ""}</p>${acts}`;
+    <p class="acum-s" style="margin-top:8px">${gas > 0 ? `Libre: <b>${money(tot - gas)}</b> · ` : ""}Neta acumulada: ${money(A.ganado)}${A.retirado ? ` · gastado: ${money(A.retirado)}` : ""}</p>${acts}`;
   } else {
     h = `<div class="h2row"><h2>Acumulado</h2></div>
-    <div class="acum-v">${money(A.saldo)}</div>${A.retirado ? `<div class="acum-s">Neta: ${money(A.ganado)} · retirado: ${money(A.retirado)}</div>` : ""}${acts}`;
+    <div class="acum-v">${money(A.saldo)}</div>${A.retirado ? `<div class="acum-s">Neta: ${money(A.ganado)} · gastado: ${money(A.retirado)}</div>` : ""}${acts}`;
   }
-  h += hist.length ? `<h3 class="sub-h">Retiros y movimientos</h3><div>${vis.map(row).join("")}</div>${hist.length > 3 ? `<button type="button" class="linkbtn" id="ret-all">${movAll ? "Ver menos" : `Ver todos (${hist.length})`}</button>` : ""}` : "";
+  h += hist.length ? `<h3 class="sub-h">Gastos y movimientos</h3><div>${vis.map(row).join("")}</div>${hist.length > 3 ? `<button type="button" class="linkbtn" id="ret-all">${movAll ? "Ver menos" : `Ver todos (${hist.length})`}</button>` : ""}` : "";
   setHTML($("hoy-acum-card"), h);
 }
 // retiro: de dónde sale
@@ -1496,7 +1496,8 @@ $("m-save").addEventListener("click", async () => {
 $("m-del").addEventListener("click", () => { if (!MV || !MV.m || !store) return; const h = store.del("movs", MV.m.id); doneSheet("sh-mov"); MV = null;
   undoToast("Movimiento borrado.", () => { if (h.undo()) toast("Movimiento recuperado."); }); });
 // ajustar saldos
-function openCaja() { const L = lugares();
+let trasCaja = false; // después de poner los saldos se abre "Mover plata"
+function openCaja(mover) { const L = lugares(); trasCaja = !!mover;
   $("k-ef").value = L ? mVal(Math.round(L.efectivo)) : ""; $("k-bk").value = L ? mVal(Math.round(L.banco)) : ""; $("k-dd").value = L ? mVal(Math.round(L.didi)) : "";
   $("k-err").textContent = ""; cajaTot(); openSheet("sh-caja"); }
 function cajaTot() { const t = N($("k-ef").value) + N($("k-bk").value) + N($("k-dd").value); $("k-tot").innerHTML = `Total: <b>${money(t)}</b>`; }
@@ -1504,10 +1505,11 @@ $("sh-caja").addEventListener("input", e => { if (e.target.classList.contains("m
 $("k-save").addEventListener("click", () => {
   const prev = C.caja;
   C.caja = {efectivo:N($("k-ef").value), banco:N($("k-bk").value), didi:N($("k-dd").value), desde:Date.now()}; saveConfig(); doneSheet("sh-caja");
+  if (trasCaja) { trasCaja = false; toast("Saldos guardados."); openMov(null); return; }
   undoToast("Saldos guardados.", () => { C.caja = prev; saveConfig(); toast("Saldos anteriores recuperados."); });
 });
 document.addEventListener("click", e => {
-  if (e.target.closest("#btn-mov")) { openMov(null); return; }
+  if (e.target.closest("#btn-mov")) { if (lugares()) openMov(null); else { openCaja(true); toast("Primero pon cuánto tienes en cada lugar."); } return; }
   if (e.target.closest("#btn-sub")) { openMov(null, true); return; }
   if (e.target.closest("#btn-caja")) { openCaja(); return; }
   const mv = e.target.closest("[data-mov]"); if (mv) { const m = S.movs.find(x => x.id === mv.dataset.mov); if (m) openMov(m); }

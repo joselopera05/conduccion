@@ -10,10 +10,10 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#F2F2F7">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png?v=12">
-<link rel="apple-touch-icon" href="icon-180.png?v=12">
-<script src="tema.js?v=12"></script>
-<link rel="stylesheet" href="styles.css?v=12">
+<link rel="icon" href="icon-192.png?v=13">
+<link rel="apple-touch-icon" href="icon-180.png?v=13">
+<script src="tema.js?v=13"></script>
+<link rel="stylesheet" href="styles.css?v=13">
 </head>
 <body class="espera sin-ia">
 <main id="login" class="card"><h1>Conducción</h1>
@@ -358,14 +358,14 @@
 <!-- hoja: retiro -->
 <div class="sheet hide" id="sh-ret" role="dialog" aria-modal="true" aria-labelledby="r-title">
   <div class="card sheet-in">
-    <div class="sh-head"><h2 id="r-title">Retirar del acumulado</h2><button class="x-btn" type="button" data-close aria-label="Cerrar">×</button></div>
+    <div class="sh-head"><h2 id="r-title">Registrar gasto</h2><button class="x-btn" type="button" data-close aria-label="Cerrar">×</button></div>
     <p class="hint" id="r-disp"></p>
     <div class="fld"><span class="lb">¿De dónde sale?</span><div class="seg lugs" id="r-de" style="margin-top:0"><button type="button" data-v="efectivo" aria-pressed="false">Efectivo</button><button type="button" data-v="banco" aria-pressed="false">Banco</button><button type="button" data-v="didi" aria-pressed="false">Saldo DiDi</button></div></div>
-    <div class="fld"><label for="r-monto">¿Cuánto retiras?</label><input class="inp money" id="r-monto" inputmode="numeric" placeholder="$0"></div>
-    <div class="fld"><label for="r-motivo">¿Para qué o a dónde lo enviaste?</label><input class="inp" id="r-motivo" placeholder="Ej: Ahorro, Nequi, universidad, arriendo" autocomplete="off" maxlength="80"><div class="chips sug" id="r-sug"></div></div>
+    <div class="fld"><label for="r-monto">¿Cuánto gastaste?</label><input class="inp money" id="r-monto" inputmode="numeric" placeholder="$0"></div>
+    <div class="fld"><label for="r-motivo">¿En qué?</label><input class="inp" id="r-motivo" placeholder="Ej: Mercado, universidad, arriendo" autocomplete="off" maxlength="80"><div class="chips sug" id="r-sug"></div></div>
     <div class="fld"><label for="r-fecha">Día</label><input class="inp" type="date" id="r-fecha"></div>
     <p class="err" id="r-err" role="alert"></p>
-    <div class="actions"><button class="btn" type="button" id="r-save">Guardar retiro</button><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn danger hide" type="button" id="r-del">Borrar retiro</button></div>
+    <div class="actions"><button class="btn" type="button" id="r-save">Guardar gasto</button><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn danger hide" type="button" id="r-del">Borrar gasto</button></div>
   </div>
 </div>
 <!-- hoja: mover plata entre lugares -->
@@ -390,7 +390,7 @@
 <div class="sheet hide" id="sh-caja" role="dialog" aria-modal="true" aria-labelledby="k-title">
   <div class="card sheet-in">
     <div class="sh-head"><h2 id="k-title">Ajustar saldos</h2><button class="x-btn" type="button" data-close aria-label="Cerrar">×</button></div>
-    <p class="hint">Escribe cuánto tienes ahora mismo en cada lugar. Desde este momento el dashboard suma lo que entra en cada turno y resta tanqueos, gastos y retiros.</p>
+    <p class="hint">Escribe cuánto tienes ahora mismo en cada lugar. Desde este momento el dashboard suma lo que entra en cada turno y resta tanqueos, gastos.</p>
     <div class="fld"><label for="k-ef">Efectivo</label><input class="inp money" id="k-ef" inputmode="numeric" placeholder="$0"></div>
     <div class="fld"><label for="k-bk">Banco</label><input class="inp money" id="k-bk" inputmode="numeric" placeholder="$0"></div>
     <div class="fld"><label for="k-dd">Saldo DiDi</label><input class="inp money" id="k-dd" inputmode="numeric" placeholder="$0"></div>
@@ -411,8 +411,8 @@
 <script src="lib/firebase-app-compat.js"></script>
 <script src="lib/firebase-auth-compat.js"></script>
 <script src="lib/firebase-firestore-compat.js"></script>
-<script src="config.js?v=12"></script>
-<script src="nube.js?v=12"></script>
-<script src="app.js?v=12"></script>
+<script src="config.js?v=13"></script>
+<script src="nube.js?v=13"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>
